@@ -111,6 +111,32 @@ const SCENES = {
       tag("API", d.x, (d.y + d.top) / 2, part(p, 0.52, 0.58), k.water, "#10182c");
       c.textBaseline = "alphabetic"; c.textAlign = "left"; c.font = `700 ${size + 2}px ${k.font}`; c.globalAlpha = part(p, 0.12, 0.2); c.fillStyle = k.soilInk; c.fillText("Backend: services and data", 14, H - 14); c.globalAlpha = part(p, 0.56, 0.64); c.fillStyle = k.ink; c.fillText("Frontend: user interface", 14, size + 8); c.globalAlpha = 1;
     } },
+  /** One model on one computer: its roots stay inside the screen, the tree grows out of it, and finished apps hang from the branches. */
+  laptop: { grow: 10500, make: ({ W, H, r }) => {
+    const L = Math.min(W * 0.66, H * 0.72), sh = L * 0.56, by = H - 26, top = by - sh, x = W / 2, up = Math.min(top - 14, H * 0.6), names = [["Website", 0], ["Shop", 1], ["Dashboard", 2], ["Game", 3]], cw = clamp(W * 0.2, 74, 116), ch = cw * 0.72;
+    const trunk = { x, y: top + 4, cx: x - 8, cy: top - up * 0.22, ex: x, ey: top - up * 0.42, birth: 0.3, dur: 0.18, w: L * 0.075 };
+    const arms = [[-0.4, 0.7, 0], [-0.17, 0.92, 1], [0.17, 0.92, 2], [0.4, 0.7, 3]].map(([dx, dy, i]) => ({ x, y: trunk.ey + 6, cx: x + dx * W * 0.35, cy: top - up * dy, ex: x + dx * W * 0.94, ey: top - up * dy, birth: 0.44 + (i % 3) * 0.03, dur: 0.2, w: L * 0.036 }));
+    const leaves = arms.flatMap((q, j) => Array.from({ length: Math.round(W / 17) }, () => { const u = 0.3 + r() * 0.72, [lx, ly] = at(q, Math.min(1, u)); return { x: lx + (r() - 0.5) * 46, y: ly + (r() - 0.65) * 40, a: r() * TAU, z: 13 + r() * 13, o: q.birth + u * 0.2 + r() * 0.06, f: r(), w: r() * 6 }; }));
+    const roots = [0, 1, 2, 3, 4].map((i) => fork(r, { x: x + (i - 2) * L * 0.02, y: top + 6, a: 1.57 + (2 - i) * 0.5, len: sh * (i === 2 ? 0.4 : 0.44), depth: 2, kids: 3, bend: 0.7, w: L * 0.022, birth: 0.08 + i * 0.02 }));
+    return { L, sh, by, top, x, trunk, arms, leaves, roots, wet: roots.map((f) => flowOn(f, 4, r)), cw, ch, apps: names.map(([name, i]) => { const q = arms[i], [ax, ay] = at(q, i % 3 ? 1 : 0.94), edge = clamp(ax, cw / 2 + 4, W - cw / 2 - 4); return { name, i, x: edge, y: ay, drop: i % 3 ? up * 0.2 : up * 0.24, o: 0.7 + i * 0.05 }; }) }; },
+    draw: ({ c, W, H, k, t, wind }, d, p) => {
+      const { L, sh, by, top, x } = d, x0 = x - L / 2, on = part(p, 0.02, 0.12);
+      c.fillStyle = k.soil; c.beginPath(); c.roundRect(x0 - 8, top - 8, L + 16, sh + 12, [14, 14, 0, 0]); c.fill(); c.save(); c.beginPath(); c.roundRect(x0, top, L, sh, [7, 7, 0, 0]); c.clip(); c.fillStyle = "#0b1a2f"; c.fillRect(x0, top, L, sh); c.globalAlpha = on; c.fillStyle = "#12352b"; c.fillRect(x0, top, L, sh); c.globalAlpha = 1;
+      for (const f of d.roots) drawFork(c, f, part(p, 0.06, 0.5) * 1.1, "#c79a6b"); const wet = part(p, 0.42, 0.52); d.wet.forEach((q) => drawFlow(c, q, t, wet, "#8fd3ff", 2.6)); c.restore();
+      const z = clamp(L / 21, 12, 17); c.textAlign = "center"; c.textBaseline = "middle"; c.font = `700 ${z}px ${k.font}`; const say = "Your model stays in here", tw = c.measureText(say).width + z * 1.4; c.globalAlpha = part(p, 0.3, 0.4); c.fillStyle = "#0b1a2f"; c.beginPath(); c.roundRect(x - tw / 2, by - sh * 0.2 - z, tw, z * 2, z); c.fill(); c.fillStyle = "#eaf6ee"; c.fillText(say, x, by - sh * 0.2 + 1); c.globalAlpha = 1;
+      drawFork(c, [d.trunk], p, k.bark); drawFork(c, d.arms, p, k.bark);
+      for (const l of d.leaves) leaf(c, l.x + wind * 5, l.y, l.a + Math.sin(t * 0.0018 + l.w) * 0.1 + wind * 0.1, l.z * part(p, l.o, l.o + 0.08), l.f > 0.6 ? k.l2 : l.f > 0.28 ? k.l1 : k.l3);
+      c.fillStyle = k.bark; c.beginPath(); c.moveTo(x0 - L * 0.1, by); c.lineTo(x0 + L * 1.1, by); c.lineTo(x0 + L * 1.06, by + 15); c.lineTo(x0 - L * 0.06, by + 15); c.closePath(); c.fill(); c.fillStyle = k.wood2; c.beginPath(); c.roundRect(x - L * 0.09, by, L * 0.18, 5, [0, 0, 5, 5]); c.fill();
+      for (const a of d.apps) { const g = part(p, a.o, a.o + 0.1); if (g <= 0) continue; const sway = Math.sin(t * 0.0012 + a.i * 1.7) * 0.035 + wind * 0.12, w = d.cw, h = d.ch, tint = FRUIT_COLORS[[3, 0, 2, 1][a.i]]; c.save(); c.translate(a.x, a.y); c.rotate(sway); c.strokeStyle = k.l3; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, a.drop * g); c.stroke(); c.translate(0, a.drop * g); c.scale(g, g);
+        c.fillStyle = "#ffffff"; c.strokeStyle = "rgba(16,24,44,.25)"; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-w / 2, 0, w, h, 8); c.fill(); c.stroke(); c.fillStyle = tint; c.beginPath(); c.roundRect(-w / 2, 0, w, h * 0.2, [8, 8, 0, 0]); c.fill(); c.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(-w / 2 + 8 + i * 7, h * 0.1, 2, 0, TAU); c.fill(); }
+        const X = -w * 0.4, Y = h * 0.29, B = w * 0.8, T = h * 0.36, soft = "#d7dfeb"; c.fillStyle = tint;
+        if (a.i === 0) { c.fillRect(X, Y, B * 0.42, T); c.fillStyle = soft; for (let i = 0; i < 3; i++) c.fillRect(X + B * 0.5, Y + i * T * 0.36, B * (i === 2 ? 0.3 : 0.5), T * 0.2); }
+        else if (a.i === 1) for (let i = 0; i < 3; i++) { c.fillStyle = soft; c.fillRect(X + i * B * 0.35, Y, B * 0.3, T * 0.66); c.fillStyle = tint; c.fillRect(X + i * B * 0.35, Y + T * 0.78, B * 0.3, T * 0.22); }
+        else if (a.i === 2) { [0.4, 0.7, 0.5, 0.95, 0.8].forEach((v, i) => { const q = T * v * (0.9 + 0.1 * Math.sin(t * 0.002 + i)); c.fillRect(X + i * B * 0.21, Y + T - q, B * 0.15, q); }); }
+        else { c.fillStyle = soft; c.fillRect(X, Y + T * 0.86, B, T * 0.14); c.fillStyle = tint; const u = (t * 0.0006) % 1; c.beginPath(); c.arc(0, Y + T * 0.68 - Math.sin(u * Math.PI) * T * 0.5, T * 0.17, 0, TAU); c.fill(); c.fillRect(X + B * (1 - u) * 0.9, Y + T * 0.56, B * 0.08, T * 0.3); }
+        c.fillStyle = "#10182c"; c.font = `700 ${clamp(w * 0.135, 11, 15)}px ${k.font}`; c.fillText(a.name, 0, h * 0.84); c.restore(); }
+      c.textAlign = "left"; c.textBaseline = "alphabetic";
+    } },
 };
 /** Apple, pear, grapes, orange, lemon, cherries. Each is drawn around 0,0 with radius R. */
 const round = (c, x, y, R, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); }, shine = (c, x, y, R) => { c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.ellipse(x, y, R * 0.16, R * 0.3, 0.6, 0, TAU); c.fill(); };
@@ -126,6 +152,7 @@ const FRUITS = [
 
 export const LABELS = {
   seed: "The seed: it drinks, opens and sends down its first root", roots: "The hanging roots: they come down from the branches, take hold and hold the tree up", swarm: "One banyan on many trunks: each trunk is an AI model", leaf: "The leaf: it turns light and water into food", branches: "The branches: they all grow at the same time",
+  laptop: "A banyan growing out of a laptop: the model stays inside, and finished apps hang from the branches",
   rings: "The trunk: one ring for each year", project: "One seed grows roots, the backend, and then a tree, the frontend", fruit: "The fig: one small fruit, hundreds of seeds", seasons: "The year of a banyan: new leaves, red figs, falling leaves, and the monsoon rain",
 };
 /** Starts a scene on a canvas. ground: height in pixels of the soil at the bottom. note: called with words about what is under the pointer. */
