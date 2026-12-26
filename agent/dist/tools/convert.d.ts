@@ -8,6 +8,7 @@ export interface Table {
 /** Every Markdown table, named after the heading above it (a sheet name in a converted workbook). */
 export declare function markdownTables(md: string): Table[];
 export declare function parseDelimited(text: string, sep: string): string[][];
+export declare const crc32: (b: Buffer) => number;
 export declare function writeXlsx(tables: Table[]): Buffer;
 interface Source {
     path: string;

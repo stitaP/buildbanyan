@@ -54,8 +54,9 @@ export declare class ResilientProvider implements Provider {
     private onEvent?;
     private telemetry?;
     private baseUrls?;
+    private closing?;
     active: number;
-    constructor(chain: Provider[], retries?: number, onEvent?: ((msg: string) => void) | undefined, telemetry?: ProviderTelemetryHook | undefined, baseUrls?: string[] | undefined);
+    constructor(chain: Provider[], retries?: number, onEvent?: ((msg: string) => void) | undefined, telemetry?: ProviderTelemetryHook | undefined, baseUrls?: string[] | undefined, closing?: AbortSignal | undefined);
     get id(): string;
     get model(): string;
     get contextWindow(): number;

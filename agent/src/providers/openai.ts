@@ -264,8 +264,8 @@ export class OpenAIProvider implements Provider {
       if (!idle) inFlight.delete(onSleep);
       return r;
     } catch (e: any) {
+      inFlight.delete(onSleep); clearTimeout(timer);   // a failed or interrupted request must not leave its timer holding the process open
       if (signal?.aborted) throw Object.assign(new Error("interrupted"), { name: "AbortError" });
-      inFlight.delete(onSleep); clearTimeout(timer);   // a failed request must not leave its timer holding the process open
       if (slept) throw new ProviderError(`cannot reach model server at ${url}: the connection was lost while the computer slept`, "network");
       if (timeout.aborted) throw new ProviderError(`model server at ${url} did not answer within ${Math.round(timeoutMs / 1000)} s (raise model.request_timeout for slow local models)`, "server");
       throw new ProviderError(`cannot reach model server at ${url}: ${e?.cause?.code ?? e?.message ?? e}`, "network");

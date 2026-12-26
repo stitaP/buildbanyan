@@ -109,7 +109,7 @@ const toDelimited = (rows: string[][], sep: string) => rows.map((r) => r.map((c)
 
 // ── a minimal .xlsx writer (one sheet per table; numbers stay numbers) ──
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+export const crc32 = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 function zip(files: [string, string][]): Buffer {
   const parts: Buffer[] = [], central: Buffer[] = []; let off = 0;
   for (const [name, text] of files) {

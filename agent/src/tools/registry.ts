@@ -1,3 +1,4 @@
+import { offFor } from "../modules.js";
 import type { Runtime } from "../runtime/runtime.js";
 import type { ToolSchema } from "../providers/types.js";
 import { editDistance } from "../util/misc.js";
@@ -14,14 +15,14 @@ export class ToolRegistry {
   get(name: string): Tool | undefined { return this.tools.get(name); }
   all(): Tool[] { return [...this.tools.values()]; }
 
-  isAvailable(t: Tool, rt: Runtime): boolean {
+  isAvailable(t: Tool, rt: Runtime, anyPart = false): boolean {
     if (rt.cfg.data.tools.disabled.includes(t.name)) return false;
-    if (rt.cfg.policy?.disable_tools?.includes(t.name)) return false;
+    if (rt.cfg.policy?.disable_tools?.includes(t.name) || (!anyPart && offFor(rt.cfg, t))) return false;
     try { return t.available ? t.available(rt) === true : true; } catch { return false; }
   }
 
   /** Tools sent in the model schema for a session. Stable for the session's life. */
-  active(rt: Runtime, opts: { profile?: string; allowed?: Set<string> } = {}): Tool[] {
+  active(rt: Runtime, opts: { profile?: string; allowed?: Set<string>; anyPart?: boolean } = {}): Tool[] {
     const profile = (opts.profile ?? rt.cfg.data.agent.tool_profile) as Tier;
     const rank = TIER_RANK[profile] ?? 1;
     const deferredCfg = new Set(rt.cfg.data.tools.deferred ?? []);
@@ -32,7 +33,7 @@ export class ToolRegistry {
       // deferred tools stay out of the default list, but a list that names one (a card's tools) gets it
       if ((t.deferred || deferredCfg.has(t.name)) && !opts.allowed?.has(t.name)) return false;
       if (TIER_RANK[t.tier ?? "standard"] > rank && !forced.has(t.name) && !forced.has(t.toolset)) return false;
-      return this.isAvailable(t, rt);
+      return this.isAvailable(t, rt, opts.anyPart);
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 

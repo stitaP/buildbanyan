@@ -1,5 +1,5 @@
 // settings: faces [emoji, up to 10], seconds, sky [top, bottom], back (card colour)
-const faces = (set.faces || ["🍎", "🌳", "🐒", "🌧️", "🦜", "🌻", "🍃", "🐘"]).slice(0, 10), n = faces.length * 2, cols = n <= 8 ? 4 : n <= 12 ? 6 : n <= 16 ? 8 : n <= 18 ? 6 : 10, lines = Math.ceil(n / cols), s = Math.min(150, (W - 80) / cols - 12, (H - 100) / lines - 12), ox = (W - cols * (s + 12) + 12) / 2, oy = 66 + (H - 80 - lines * (s + 12) + 12) / 2; let cards, open, wait, left, at;
+const faces = (set.faces || ["🍎", "🌳", "🐒", "🌧️", "🦜", "🌻", "🍃", "🐘"]).slice(0, 10), n = faces.length * 2, fit = (k) => Math.min(150, (W - 40) / k - 12, (H - 100) / Math.ceil(n / k) - 12), cols = [2, 3, 4, 5, 6, 7, 8, 10].reduce((a, k) => fit(k) - (n % k ? 8 : 0) > fit(a) - (n % a ? 8 : 0) ? k : a), lines = Math.ceil(n / cols), s = fit(cols), ox = (W - cols * (s + 12) + 12) / 2, oy = 66 + (H - 80 - lines * (s + 12) + 12) / 2; let cards, open, wait, left, at;
 game({
   start() { cards = [...faces, ...faces].map((f) => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map(([, face], i) => ({ face, x: ox + (i % cols) * (s + 12), y: oy + Math.floor(i / cols) * (s + 12), w: s, h: s, turn: 0 })); open = []; wait = 0; left = set.seconds || 90; at = 0; },
   update(dt) {

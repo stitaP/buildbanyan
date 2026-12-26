@@ -3,6 +3,7 @@
  * 30s (or an OS scheduler can call `harness cron tick`). Each run is a fresh
  * headless session; results are saved and delivered (log, chat platform, webhook).
  */
+import { isOn } from "../modules.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Runtime } from "../runtime/runtime.js";
@@ -57,7 +58,7 @@ export class CronScheduler {
   remove(id: string): boolean { const j = this.get(id); if (!j) return false; this.rt.db.deleteRecord("cron", j.id); return true; }
 
   async tick(): Promise<number> {
-    if (!this.rt.cfg.data.cron.enabled) return 0;
+    if (!this.rt.cfg.data.cron.enabled || !isOn(this.rt.cfg, "schedule")) return 0;
     const now = Date.now();
     let fired = 0;
     for (const j of this.list()) {

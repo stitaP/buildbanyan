@@ -37,7 +37,7 @@ It reads CSV and JSON files, up to 50,000 rows.
 Make a one minute video about our tea shop. Read it aloud
 ```
 
-The agent writes the scenes first: titles, short lists, numbers, charts and your own pictures. It is told when a scene has too many words to read. Press **Make a video file** to save it.
+The agent writes the scenes first: moving characters, titles, short lists, numbers, charts and your own pictures. See [Videos](videos.html). It is told when a scene has too many words to read. Press **Make a video file** to save it.
 
 An MP4 file needs [ffmpeg](https://ffmpeg.org). Without it you get a WebM file with no sound. The voice comes from your computer: macOS has one, and on Linux you install `espeak-ng`.
 
@@ -47,7 +47,9 @@ An MP4 file needs [ffmpeg](https://ffmpeg.org). Without it you get a WebM file w
 Make a game where a monkey jumps over cactus plants and collects mangoes
 ```
 
-There are four starting points: jumping, shooting, catching and matching pairs. The agent can also write its own. Games have sound and a score, and work with keys or touch. Before you see one, it is played for a few seconds to catch errors and a stuck screen.
+There are seven starting points, from jumping and flying to stacking blocks and joining numbers. The agent can also write its own. Games have sound and a score, and work with keys or touch. Before you see one, it is played for a few seconds to catch errors and a stuck screen.
+
+[Turn a game into an Android app](android-games.html) for your phone and for Google Play.
 
 ## The browser
 

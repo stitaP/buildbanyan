@@ -285,10 +285,10 @@ export class OpenAIProvider {
             return r;
         }
         catch (e) {
+            inFlight.delete(onSleep);
+            clearTimeout(timer); // a failed or interrupted request must not leave its timer holding the process open
             if (signal?.aborted)
                 throw Object.assign(new Error("interrupted"), { name: "AbortError" });
-            inFlight.delete(onSleep);
-            clearTimeout(timer); // a failed request must not leave its timer holding the process open
             if (slept)
                 throw new ProviderError(`cannot reach model server at ${url}: the connection was lost while the computer slept`, "network");
             if (timeout.aborted)

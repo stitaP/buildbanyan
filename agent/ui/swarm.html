@@ -116,11 +116,23 @@ td.m{font-family:var(--m);font-size:12px}
 #intro h1{font:600 clamp(34px,5vw,66px)/1.05 var(--f);letter-spacing:-.04em;margin:20px 0 14px;max-width:980px}
 #intro p{font:400 clamp(15px,1.5vw,19px)/1.5 var(--f);color:var(--mute);max-width:740px;margin:0}
 #intro .chips{margin-top:20px;justify-content:center}
+
+.dlg{width:min(860px,94vw);max-height:88vh;padding:0;border:1px solid var(--line2);border-radius:16px;background:var(--surface);color:var(--ink)}.dlg[open]{display:flex;flex-direction:column}.dlg::backdrop{background:rgba(0,0,0,.55)}.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.db{padding:14px 16px;overflow:auto}.dlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.dlg textarea,.dlg .sform input,.dlg .sform select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}.dlg textarea{min-height:90px}#cBoard{flex:1 1 200px}
+.hint2{font-size:12.5px;color:var(--mute)}.err{color:var(--bad);font-size:12.5px}.pitem{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;background:var(--raised)}.pitem .n{font-weight:600}.pitem .d,.pitem .m{font-size:12.5px;color:var(--mute);margin-top:3px;overflow-wrap:anywhere}
+.sform{display:grid;grid-template-columns:190px 1fr;gap:9px 12px;align-items:center;font-size:13px}.sform .full,.sform h5{grid-column:1/-1}.sform h5{margin:10px 0 0;font-size:13px}.sform .toolpick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px}.sform .toolpick input{width:auto;margin-right:6px}@media(max-width:600px){.sform{grid-template-columns:1fr}}
+#cLines{font-size:12.5px;color:var(--mute);padding-left:18px}#cStories{font-size:13px;line-height:1.6;padding-left:22px}#cPlan{white-space:pre-wrap;font:400 13px/1.6 var(--f);overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div id="intro"><div class="k">BuildBanyan · agent swarm</div><h1 id="introTitle">Multi-Agent Swarm Control &amp; Live Stats</h1><p id="introSub">Monitor every agent, route models to user stories, deploy free unassigned agents, and inspect live outcalls, incalls, and throughput. Click anywhere to enter.</p><div class="chips" id="introChips"></div></div>
 
+<dialog class="dlg" id="dSettings" aria-labelledby="dsT"><div class="dh"><b id="dsT">Agents</b><button class="btn" data-close>Close</button></div><div class="db" id="agentBox">Loading…</div></dialog>
+<dialog class="dlg" id="dCouncil" aria-labelledby="dcT"><div class="dh"><b id="dcT">Council</b><button class="btn" data-close>Close</button></div><div class="db">
+  <p class="hint2">Describe something big. Each agent proposes a plan from its own role, they object to each other, and one writes the final plan with stories. It takes 10 to 20 minutes.</p>
+  <textarea id="cBrief" rows="4" aria-label="What to plan" placeholder="Plan a loyalty card for our tea shop: customers collect a stamp with each order"></textarea>
+  <div class="row"><button class="btn primary" id="cGo">Start the council</button><span class="hint2" id="cMsg" role="status"></span></div>
+  <ul id="cLines"></ul><div id="cOut" hidden><div class="row"><input id="cBoard" aria-label="Name of the new board" placeholder="Name of the new board"><button class="btn primary" id="cAdd">Put the stories on a board</button></div><ol id="cStories"></ol><details><summary>Read the whole plan</summary><pre id="cPlan"></pre></details></div>
+</div></dialog>
 <div class="wrap">
   <header>
     <div class="mark"><span class="dot"></span>BuildBanyan <span>Swarm Live</span></div>
@@ -141,7 +153,9 @@ td.m{font-family:var(--m);font-size:12px}
     <button class="btn" id="btnProbeAll">🔬 Probe All Agents</button>
     <button class="btn" id="btnSingle">1-Agent Mode</button>
     <button class="btn danger" id="btnStop">⏹ Stop All</button>
-    <button class="btn" id="btnRefresh">↻</button>
+    <button class="btn" id="btnCouncil">Ask the council</button>
+    <button class="btn" id="btnSettings">⚙ Settings</button>
+    <button class="btn" id="btnRefresh" aria-label="Refresh">↻</button>
     <span class="hint" id="swActionMsg">Ready</span>
   </div>
 
@@ -214,6 +228,7 @@ td.m{font-family:var(--m);font-size:12px}
   </div>
 </div>
 
+<script data-agents></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[m]);
@@ -607,6 +622,23 @@ $("btnStop").onclick = async () => {
   await refreshAll();
 };
 $("btnRefresh").onclick = () => refreshAll();
+/* Settings: the same agent options as in the chat page */
+document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => b.closest("dialog").close(); });
+async function agentSettings() {
+  $("dSettings").open || $("dSettings").showModal(); const box = $("agentBox");
+  try { const [agents, tools] = await Promise.all([api("/api/agents"), api("/api/tools")]); AgentOptions.list(box, { api, agents, tools, swarm: true, reload: async () => { const a = await api("/api/agents"); refreshAll(); return a; } }); } catch (e) { box.textContent = e.message; }
+}
+$("btnSettings").onclick = agentSettings;
+let cTimer = 0;
+function drawCouncil(j) {
+  clearTimeout(cTimer); $("cGo").disabled = j.running; $("cMsg").textContent = j.running ? "The council is working. You can close this window." : j.error; $("cLines").innerHTML = j.lines.map((l) => `<li>${esc(l)}</li>`).join(""); $("cOut").hidden = !j.plan; $("cPlan").textContent = j.plan;
+  $("cStories").innerHTML = j.stories.map((s) => `<li>${esc(s.title)}</li>`).join(""); $("cAdd").hidden = $("cBoard").hidden = !j.stories.length; if (j.running && $("dCouncil").open) cTimer = setTimeout(council, 4000);
+}
+async function council() { $("dCouncil").open || $("dCouncil").showModal(); try { drawCouncil(await api("/api/council")); } catch (e) { $("cMsg").textContent = e.message; } }
+$("btnCouncil").onclick = council; $("dCouncil").addEventListener("close", () => clearTimeout(cTimer));
+$("cGo").onclick = async () => { try { drawCouncil(await api("/api/council", { method: "POST", body: JSON.stringify({ brief: $("cBrief").value }) })); } catch (e) { $("cMsg").textContent = e.message; } };
+$("cAdd").onclick = async () => { const name = $("cBoard").value.trim(); if (!name) { $("cMsg").textContent = "Give the board a name first"; $("cBoard").focus(); return; } try { const r = await api("/api/council", { method: "POST", body: JSON.stringify({ board: name }) }); $("cMsg").textContent = `${r.stories} stories are in the backlog of "${name}". Approve the ones you want.`; refreshAll(); } catch (e) { $("cMsg").textContent = e.message; } };
+if (location.hash === "#council") { $("intro")?.remove(); council(); }
 $("btnResetTel").onclick = async () => {
   await api("/api/telemetry/reset", { method: "POST", body: "{}" });
   await refreshAll();

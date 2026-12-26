@@ -1,3 +1,4 @@
+import { isOn } from "../modules.js";
 import { STORE_ALIASES } from "../runtime/store-bridge.js";
 import { type Tool, obj, str, int, bool, enm, arr } from "./types.js";
 import { parseToolArgs } from "../util/jsonrepair.js";
@@ -104,7 +105,7 @@ export const skillsListTool: Tool = {
   description: "List available skills (reusable procedures) with their descriptions, optionally filtered by category or keyword.",
   parameters: obj({ query: str("keyword filter"), category: str("category filter") }),
   async handler(a, ctx) {
-    let l = ctx.rt.skills.list();
+    let l = ctx.rt.skills.list(); if (!isOn(ctx.rt.cfg, "recording")) l = l.filter((s) => s.name !== "app-tutorial-video");
     if (a.category) l = l.filter((s) => s.category === a.category);
     if (a.query) { const q = String(a.query).toLowerCase(); l = l.filter((s) => `${s.name} ${s.description}`.toLowerCase().includes(q)); }
     return l.length ? l.map((s) => `${s.category}/${s.name}: ${s.description}`).join("\n") : "no skills found";

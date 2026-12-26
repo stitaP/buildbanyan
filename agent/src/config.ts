@@ -74,6 +74,7 @@ export const DEFAULT_CONFIG = {
   terminal: { backend: "local", shell: "auto", timeout: 120, docker_image: "python:3.12-slim", ssh_host: "", cwd: "", sandbox_write: [] as string[], sandbox_network: false },
   approvals: { mode: "ask", allow_patterns: [] as string[], timeout: 300 },
   checkpoints: { enabled: true, max_files: 20000 },
+  modules: { off: [] as string[] }, // parts switched off in Settings, Modules (src/modules.ts)
   tools: { disabled: [] as string[], deferred: [] as string[], enabled: [] as string[] },
   browser: { mode: "launch", headless: true, executable_path: "", channel: "", cdp_url: "http://127.0.0.1:9222", user_data_dir: "", args: [] as string[] },
   desktop: { enabled: true, approve_reads: false },
@@ -87,7 +88,7 @@ export const DEFAULT_CONFIG = {
   delegation: { max_concurrent: 3, max_iterations: 30 },
   cron: { enabled: true, approval_mode: "deny" },
   // allowed_hosts: extra exact host names a loopback server answers, e.g. its own `tailscale serve` name (tailnet only)
-  server: { host: "127.0.0.1", port: 7420, cors_origins: ["http://localhost:5173", "http://127.0.0.1:5173"], api_key: "", allowed_hosts: [] as string[] },
+  server: { host: "127.0.0.1", port: 7420, cors_origins: ["http://localhost:5173", "http://127.0.0.1:5173"], api_key: "", allowed_hosts: [] as string[], password_hash: "" },
   gateway: {
     telegram: { enabled: false, token_env: "TELEGRAM_BOT_TOKEN", allowed_users: [] as string[] },
     discord: { enabled: false, token_env: "DISCORD_BOT_TOKEN", allowed_users: [] as string[] },
@@ -162,6 +163,8 @@ export class ConfigStore {
   /** what config.yaml itself contains (before defaults are merged in) */
   private user: any = {};
 
+  /** Set off when the app closes. */
+  readonly closing = new AbortController();
   constructor(home: string) {
     this.home = home;
     this.path = join(home, "config.yaml");

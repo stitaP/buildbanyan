@@ -6,7 +6,10 @@
  *   ./start.sh --model <file.gguf>  same, on a local model file that the harness runs itself (agent/scripts/start-local.mjs)
  *   ./start.sh check                only the checks; exits 1 when a required one fails
  *   ./start.sh setup                choose a model server or cloud API (Ollama, LM Studio, OpenAI, Anthropic, …)
- *   ./start.sh chat                 terminal chat instead of the web chat
+ *   ./start.sh deploy <me@server>   put BuildBanyan on a machine that stays on
+  ./start.sh modules [light]      choose the parts you use, to keep it light
+  ./start.sh council "<what>"     several of your agents plan one thing together
+  ./start.sh chat                 terminal chat instead of the web chat
  *   ./start.sh doctor               the agent's own diagnosis (model reachable, tool calling, browser, …)
  *   ./start.sh engine setup         prepare the harness to run model files; the first --model start does this by itself (agent/scripts/engine.mjs)
  *
@@ -189,7 +192,7 @@ async function ask(question, choices) {
 
 // ── commands ──
 if (command === "check") process.exit((await checks({ forStart: false })) ? 1 : 0);
-if (["setup", "doctor", "chat", "github", "browser"].includes(command)) {
+if (["setup", "doctor", "chat", "github", "browser", "modules", "council", "deploy", "password"].includes(command)) {
   if (command !== "github" && (await checks({ forStart: true })) && command !== "doctor") process.exit(1);
   hand(process.execPath, [HARNESS, ...P, ...(command === "chat" ? [] : [command]), ...argv.slice(1)]);
 } else if (command === "start") {

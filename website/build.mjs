@@ -16,7 +16,7 @@ const pages = readdirSync(join(HERE, "pages")).filter((f) => f.endsWith(".md")).
   return { file: f.replace(".md", ".html"), body, ...Object.fromEntries(fm.split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1).trim()])) };
 });
 const GITHUB = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
-const order = ["install", "getting-started", "api-keys", "github-builds", "workshop", "playground", "run-gguf", "fine-tune-lora", "ai-agent-swarm", "faq"];
+const order = ["install", "getting-started", "api-keys", "github-builds", "workshop", "videos", "android-games", "modules", "server", "playground", "run-gguf", "fine-tune-lora", "ai-agent-swarm", "faq"];
 const nav = order.map((o) => pages.find((p) => p.file === `${o}.html`));
 
 const SPROUT = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V14" stroke="var(--leaf-3)" stroke-width="3" stroke-linecap="round"/><path class="lf a" d="M16 17C5 18 2 11 3 4c8 0 13 4 13 13Z" fill="var(--leaf-1)"/><path class="lf b" d="M16 14c0-7 5-11 13-11 0 8-4 12-13 11Z" fill="var(--leaf-2)"/></svg>`;
@@ -52,6 +52,10 @@ const SCENE = {
   "install.html": ["seed", "A seed needs water and a little time. So does the first start."],
   "getting-started.html": ["seed", "You say what you want. That is the seed. The rest grows from it."],
   "workshop.html": ["fruit", "Ask for a page, a dashboard, a video or a game, and watch it ripen."],
+  "android-games.html": ["fruit", "A fig is small, and birds carry it far. A small game can travel too."],
+  "server.html": ["roots", "In a pot, a tree waits for you. In the ground, it grows day and night."],
+  "videos.html": ["branches", "Under these branches, people told stories in the evening. Tell yours as a film."],
+  "modules.html": ["leaf", "A tree drops the leaves it does not need. You choose the parts you keep."],
   "github-builds.html": ["seed", "Plant an idea as an issue. It grows on GitHub while your computer sleeps."],
   "api-keys.html": ["leaf", "Leaves let the light in. A key lets your agents reach a model."],
   "playground.html": ["seed", "Young trees start in a nursery. Try your team here first."],

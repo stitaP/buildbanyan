@@ -8,11 +8,12 @@ export declare class ToolRegistry {
     unregisterWhere(pred: (t: Tool) => boolean): void;
     get(name: string): Tool | undefined;
     all(): Tool[];
-    isAvailable(t: Tool, rt: Runtime): boolean;
+    isAvailable(t: Tool, rt: Runtime, anyPart?: boolean): boolean;
     /** Tools sent in the model schema for a session. Stable for the session's life. */
     active(rt: Runtime, opts?: {
         profile?: string;
         allowed?: Set<string>;
+        anyPart?: boolean;
     }): Tool[];
     /** Tools reachable via tool_search / use_tool (everything available but not active). */
     discoverable(rt: Runtime, active: Tool[]): Tool[];

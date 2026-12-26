@@ -111,6 +111,13 @@ export declare class Runtime extends EventEmitter {
     ensureSystemPrompt(sid: string): Session;
     /** Rebuild the system prompt now (breaks the prompt cache; used by --now commands). */
     refreshSystemPrompt(sid: string): void;
+    /** After parts were switched on or off: every chat that is not working gets the new set with its next message. */
+    refreshIdleSessions(): void;
+    /** About how many tokens each part's tools add to every message in the ordinary tool set, switched on or not. */
+    moduleSizes(): {
+        base: number;
+        parts: Record<string, number>;
+    };
     /** Switch a chat between the normal agent and the RAG bot (answers only from the shared documents). */
     setMode(sid: string, mode: "agent" | "rag"): void;
     /** Run this chat as a named agent from config `agents:` (null/"default" = plain settings). Rebuilds prompt and tools. */

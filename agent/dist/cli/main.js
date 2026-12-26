@@ -160,6 +160,10 @@ ${bold("Automation")}
   harness kanban goldfish [board] [--card KEY | --epic KEY] [--scope board,epics,cards] [--max N] [--include-done] [--resolve] [--apply]   fresh-context review (Google Elephant-Goldfish Model personas): zoom-out on the board, design critic + structural on epics, implementation readiness + codebase fit on cards; comments on the cards and a report; --resolve proposes fixes, --apply writes them
   harness kanban done <key> | enrich [board] | import … [--enrich] | projects | project new|show|update|use|archive|unarchive|delete|folder add/set/rm|attach … | boards | board new <name> [--project <dir>] [--in <project>] [--desc ..] | board show|update <name> [--to ..] [--desc ..] [--project <dir>] [--in <project>] | board project <name> --project <dir> | update <key> [--title ..] [--status ..] [--folder ..] | rm <key> --yes | board use|rename|archive|unarchive|clear|delete|save|restore <name> [--yes] | move <keys> --to <board> | link <key> <type> <key> | list | board | report | show <key> | add "<title>" [--type epic | --parent MF001] [--goal ..] [--test "<cmd>"] | comment <key> "<text>" [--reply <id>] | run | resume | test <key> | verify <key> | gentests <key> | regression [key] | sync <key> | import <planDir> --project <dir> [--tests <dir>]
   harness kanban hybrid [--apply] [--external claude]   split the board: small self-contained cards to the local model, hard ones (UI, security, integration, money, no test) to an external worker; assign <key> local|claude|<name>; add … --assignee <name>
+  harness deploy <me@server>   put BuildBanyan on a machine that stays on (deploy help shows the rest)
+  harness password set | off | domain <address>   ask for a password on the app's pages
+  harness modules [on <name> | off <name> | light | all]   choose the parts you use, to keep it light
+  harness council "<what to plan>" [--file brief.md] [--board "name"]   your agents propose, object and agree on one plan with stories
   harness github setup [--cwd <repo>] [--base-url <url>] [-m <model>]   cloud sessions and builds on GitHub's machines: label an issue "buildbanyan" (or comment /build …) and get a pull request
   harness batch <prompts.jsonl> --out traj.jsonl [--concurrency 4]
 
@@ -358,6 +362,85 @@ export async function main(argv) {
             }
             else
                 console.log(stringifyYaml(cfg.data));
+            return;
+        }
+        case "deploy": return void await (await import("../deploy/cli.js")).deployCli(process.argv.slice(process.argv.indexOf("deploy") + 1), new ConfigStore(resolveHome(f.profile)), openBrowser).catch((e) => { console.error(`\n${e.message}`); process.exitCode = 1; });
+        case "password": { // a password for the app's pages, for a BuildBanyan that others could reach
+            try {
+                const cfg = new ConfigStore(resolveHome(f.profile)), { hashPassword } = await import("../server/signin.js"), { askSecret } = await import("./ask.js");
+                if (rest[0] === "set") {
+                    let pw;
+                    if (process.argv.includes("--stdin"))
+                        pw = readFileSync(0, "utf8").replace(/\r?\n$/, "");
+                    else {
+                        pw = await askSecret("New password: ");
+                        if (await askSecret("Once more: ") !== pw)
+                            throw new Error("The two are not the same. Nothing was changed");
+                    }
+                    cfg.set("server.password_hash", hashPassword(pw));
+                    console.log("Password set. Restart the app to use it.");
+                }
+                else if (rest[0] === "off") {
+                    cfg.set("server.password_hash", "");
+                    console.log("The password is off. Restart the app.");
+                }
+                else if (rest[0] === "domain" && rest[1]) {
+                    if (!cfg.data.server.password_hash)
+                        throw new Error("Set a password first: harness password set");
+                    cfg.set("server.allowed_hosts", [...new Set([...(cfg.data.server.allowed_hosts ?? []), rest[1]])]);
+                    console.log(`The app answers to ${rest[1]} after a restart.`);
+                }
+                else
+                    throw new Error("usage: harness password set | off | domain <address>");
+            }
+            catch (e) {
+                console.error(e.message);
+                process.exitCode = 1;
+            }
+            return;
+        }
+        case "modules": { // switch parts of BuildBanyan on or off
+            const { ALWAYS, MODULES, isOn, setModules } = await import("../modules.js"), cfg = new ConfigStore(resolveHome(f.profile)), now = MODULES.filter((m) => isOn(cfg, m.id)).map((m) => m.id), [what, ...ids] = rest;
+            if (what === "on")
+                setModules(cfg, [...new Set([...now, ...ids])]);
+            else if (what === "off") {
+                const bad = ids.filter((x) => !MODULES.some((m) => m.id === x));
+                if (bad.length)
+                    throw new Error(`No part is called ${bad.join(", ")}`);
+                setModules(cfg, now.filter((x) => !ids.includes(x)));
+            }
+            else if (what === "light")
+                setModules(cfg, []);
+            else if (what === "all")
+                setModules(cfg, MODULES.map((m) => m.id));
+            else if (what)
+                throw new Error("usage: harness modules [on <name> | off <name> | light | all]");
+            for (const m of ALWAYS)
+                console.log(`${green("always")}  ${m.title}. ${m.about}`);
+            for (const m of MODULES)
+                console.log(`${isOn(cfg, m.id) ? green("on ") : gray("off")}  ${m.id.padEnd(11)} ${m.title}. ${m.about}`);
+            if (what)
+                console.log(gray("The running app uses this after a restart. In the app, Settings, Modules changes it at once."));
+            return;
+        }
+        case "council": { // several agents plan one thing together
+            const file = f.file ? String(f.file) : "", brief = [rest.join(" "), file && readFileSync(resolve(file), "utf8")].filter(Boolean).join("\n\n");
+            if (!brief.trim())
+                throw new Error('usage: harness council "what to plan" [--file brief.md] [--agents a,b,c] [--board "name"]');
+            const rt = await makeRuntime(f, { mcp: false }), { council, seatsOf, toBoard } = await import("../council/council.js"), dir = join(rt.home, "council", new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19));
+            try {
+                const seats = seatsOf(rt, f.agents ? String(f.agents).split(",") : undefined);
+                console.log(`Invited: ${seats.map((s) => s.agent).join(", ")}`);
+                const o = await council(seats, brief, dir, (t) => console.log(gray(`  ${t}`)));
+                if (f.board && o.stories.length) {
+                    const b = toBoard(rt, String(f.board), o.stories, resolve(f.cwd ? String(f.cwd) : process.cwd()));
+                    console.log(`Board "${b.name}": ${o.stories.length} stories in the backlog, for you to approve`);
+                }
+                console.log(`Plan: ${join(dir, "plan.md")}\nStories: ${o.stories.length}${o.absent.length ? `\nDid not answer: ${o.absent.join("; ")}` : ""}`);
+            }
+            finally {
+                await rt.shutdown();
+            }
             return;
         }
         case "github": {

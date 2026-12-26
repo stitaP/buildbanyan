@@ -89,6 +89,22 @@ Open BuildBanyan on your own repository in a browser, or write an issue and get 
 
 Ask in a chat. Each one is checked in a real browser before you see it. [The Workshop](https://stitap.github.io/buildbanyan/workshop.html)
 
+A game can become an Android app, with the files Google Play asks for. [Make a game for Android](https://stitap.github.io/buildbanyan/android-games.html)
+
+Films have moving characters, voices and music, and a help video shows how your finished app is used. [Make videos](https://stitap.github.io/buildbanyan/videos.html)
+
+## Run it on your own server
+
+```bash
+./start.sh deploy me@your-server
+```
+
+It shows each step, asks, and installs BuildBanyan on a computer that stays on. [Your own server](https://stitap.github.io/buildbanyan/server.html)
+
+## Keep it light
+
+Switch off the parts you do not use, in Settings under Modules or with `./start.sh modules light`. [Choose what you use](https://stitap.github.io/buildbanyan/modules.html)
+
 ## Load and run a GGUF file
 
 A GGUF file is an AI model in a single file. Download one, and it runs on your computer.

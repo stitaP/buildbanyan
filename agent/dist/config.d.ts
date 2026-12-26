@@ -95,6 +95,9 @@ export declare const DEFAULT_CONFIG: {
         enabled: boolean;
         max_files: number;
     };
+    modules: {
+        off: string[];
+    };
     tools: {
         disabled: string[];
         deferred: string[];
@@ -154,6 +157,7 @@ export declare const DEFAULT_CONFIG: {
         cors_origins: string[];
         api_key: string;
         allowed_hosts: string[];
+        password_hash: string;
     };
     gateway: {
         telegram: {
@@ -277,6 +281,8 @@ export declare class ConfigStore {
     readonly path: string;
     /** what config.yaml itself contains (before defaults are merged in) */
     private user;
+    /** Set off when the app closes. */
+    readonly closing: AbortController;
     constructor(home: string);
     reload(): void;
     /** Secret lookup: process env wins, then ~/.stitap/.env */

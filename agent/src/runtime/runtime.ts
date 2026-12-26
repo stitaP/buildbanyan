@@ -3,6 +3,7 @@
  * sessions (each with a FIFO turn queue), approvals, background schedulers,
  * and an event stream that every client (CLI, web, gateway, API) subscribes to.
  */
+import { moduleOf } from "../modules.js";
 import { gitTool, githubTool } from "../tools/git.js";
 import { BenchRecorder } from "./bench.js";
 import { ApiTelemetry } from "./api-telemetry.js";
@@ -307,6 +308,16 @@ export class Runtime extends EventEmitter {
     const s = this.db.getSession(sid);
     if (s) this.db.updateSession(sid, { meta: { ...s.meta, tool_names: undefined } });
     this.ensureSystemPrompt(sid);
+  }
+
+  /** After parts were switched on or off: every chat that is not working gets the new set with its next message. */
+  refreshIdleSessions(): void { for (const s of this.db.listSessions({ limit: 200 })) if (!this.isBusy(s.id) && !s.meta?.tool_names_explicit && (s.meta?.tool_names || this.toolCache.has(s.id))) { this.toolCache.delete(s.id); this.db.updateSession(s.id, { system_prompt: null, meta: { ...s.meta, tool_names: undefined } }); } }
+
+  /** About how many tokens each part's tools add to every message in the ordinary tool set, switched on or not. */
+  moduleSizes(): { base: number; parts: Record<string, number> } {
+    const parts: Record<string, number> = {}; let base = 0;
+    for (const t of this.tools.active(this, { anyPart: true })) { const n = Math.ceil(JSON.stringify(this.tools.schemas([t])).length / 3.2), m = moduleOf(t); if (m) parts[m.id] = (parts[m.id] ?? 0) + n; else base += n; }
+    return { base, parts };
   }
 
   /** Switch a chat between the normal agent and the RAG bot (answers only from the shared documents). */
@@ -644,6 +655,7 @@ export class Runtime extends EventEmitter {
     // a finished card may still be writing its capability wiki pages: let that finish before the database closes (at most 3 min)
     // then cancel what is left: an open request to a slow remote model kept `kanban run` alive 7+ min after US0435 was done
     try { if (this.kanban?.drain) { let t: ReturnType<typeof setTimeout> | undefined; await Promise.race([this.kanban.drain(), new Promise((r) => { t = setTimeout(r, 90_000); })]); clearTimeout(t); this.kanban.abortPending?.(); } } catch { /* no board */ }
+    this.cfg.closing.abort();
     for (const t of this.tickers) clearInterval(t);
     this.tickers = [];
     for (const r of this.runners.values()) r.interrupt(true);

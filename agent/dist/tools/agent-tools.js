@@ -1,3 +1,4 @@
+import { isOn } from "../modules.js";
 import { STORE_ALIASES } from "../runtime/store-bridge.js";
 import { obj, str, int, bool, enm, arr } from "./types.js";
 import { parseToolArgs } from "../util/jsonrepair.js";
@@ -121,6 +122,8 @@ export const skillsListTool = {
     parameters: obj({ query: str("keyword filter"), category: str("category filter") }),
     async handler(a, ctx) {
         let l = ctx.rt.skills.list();
+        if (!isOn(ctx.rt.cfg, "recording"))
+            l = l.filter((s) => s.name !== "app-tutorial-video");
         if (a.category)
             l = l.filter((s) => s.category === a.category);
         if (a.query) {

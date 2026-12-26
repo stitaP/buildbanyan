@@ -8,6 +8,7 @@
  * Every assignment, start, finish and failure is written to <project>/.stitap/swarm.jsonl (the swarm timeline: the
  * dashboard and the videos read it).
  */
+import { isOn } from "../modules.js";
 import { discoverContextLimit } from "../providers/context-limit.js";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { wikiDir } from "./wiki.js";
@@ -623,7 +624,7 @@ export async function runSwarm(rt, o = {}) {
                 // from those, so its videos are made instead of waiting for a person (GridSight 2026-12-08 stopped at 136/142
                 // with no videos). Returns true when cards were added; addTutorialCards adds them once per board.
                 const addVideos = async (why) => {
-                    if (rt.cfg.data.kanban?.tutorials === false || o.probeOnly)
+                    if (rt.cfg.data.kanban?.tutorials === false || !isOn(rt.cfg, "recording") || o.probeOnly)
                         return false;
                     try {
                         const { addTutorialCards, appNameOf } = await import("./tutorials.js");

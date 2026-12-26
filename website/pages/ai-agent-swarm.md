@@ -15,6 +15,24 @@ harness -p swarm kanban swarm
 harness -p swarm serve          # then open http://127.0.0.1:7420/swarm to watch
 ```
 
+## Add or remove an agent
+
+On the swarm dashboard, press **Settings**. Add an agent, change it, test it or delete it. These are the same options as in the chat page's Settings, under **Agents**. Save each agent's key first, as shown in [keys](api-keys.html).
+
+## Ask the council
+
+For something big, let your agents plan it together before anyone builds. On the swarm dashboard, press **Ask the council** and describe it.
+
+1. Each agent takes a role, such as architect, security reviewer or new user, and writes a proposal alone.
+2. They read each other's proposals and object.
+3. One of them decides and writes the plan, with stories.
+
+Press **Put the stories on a board**. Nothing is built until you approve a story. You need at least two agents, and it takes 10 to 20 minutes.
+
+```bash
+./start.sh council "Plan a loyalty card for our tea shop" --board "Loyalty card"
+```
+
 ## What keeps the work honest
 
 - **A card is done only when its own test passes** and the tests of every finished card still pass.

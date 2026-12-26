@@ -3,6 +3,8 @@
  * OpenAI-compatible endpoint, and inbound webhooks. Zero dependencies.
  * Binds to 127.0.0.1 by default; every API call needs the local token.
  */
+import { signIn } from "./signin.js";
+import { ALWAYS, isOn, MODULES, offFor, setModules } from "../modules.js";
 import { createServer } from "node:http";
 import { createReadStream, existsSync, readFileSync, writeFileSync, chmodSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
@@ -68,6 +70,7 @@ function json(res, status, data) {
     res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
     res.end(JSON.stringify(data));
 }
+const moduleView = (rt) => { const size = rt.moduleSizes(); return { always: ALWAYS, base: size.base, modules: MODULES.map((m) => ({ id: m.id, title: m.title, about: m.about, on: isOn(rt.cfg, m.id), tokens: size.parts[m.id] ?? 0 })) }; };
 const run = promisify(execFile);
 const isDir = (p) => { try {
     return statSync(p).isDirectory();
@@ -265,6 +268,9 @@ export async function startServer(rt, opts = {}) {
                 return true;
         return false;
     };
+    const door = signIn(() => String(rt.cfg.data.server?.password_hash ?? ""), token);
+    if (!loopback && !door.on())
+        log.warn("the app listens beyond this computer and has no password: whoever opens it can run commands here. Set one with: harness password set");
     const extraHosts = (rt.cfg.data.server?.allowed_hosts ?? []).map((h) => String(h).toLowerCase().replace(/:\d+$/, "")).filter(Boolean);
     const server = createServer(async (req, res) => {
         const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
@@ -288,6 +294,19 @@ export async function startServer(rt, opts = {}) {
         }
         const p = url.pathname;
         try {
+            // ── a password, when the owner set one: before it, nothing that carries the token is given out ──
+            if (door.on()) {
+                if (await door.handle(req, res, p))
+                    return;
+                const open = p === "/api/health" || p === "/manifest.webmanifest" || p === "/app-icon.png" || p === "/favicon.ico" || p.startsWith("/webhook/") || p.startsWith("/api/site/");
+                if (!open && !door.ok(req) && !authed(req, url)) {
+                    if (req.method === "GET" && !p.startsWith("/api/") && !p.startsWith("/v1/")) {
+                        res.writeHead(303, { location: "/login" }).end();
+                        return;
+                    }
+                    return json(res, 401, { error: "sign in first" });
+                }
+            }
             // ── static UI ──
             if (req.method === "GET" && (p === "/" || p === "/index.html" || p === "/chat")) {
                 const file = join(uiDir(), "index.html");
@@ -827,10 +846,29 @@ export async function startServer(rt, opts = {}) {
                     catch (e) {
                         why = errMsg(e);
                     }
+                    const part = offFor(rt.cfg, t);
+                    if (part)
+                        why = `switched off in Settings, Modules: ${part}`;
                     if (rt.cfg.policy?.disable_tools?.includes(t.name))
                         why = "disabled by administrator policy";
                     return { name: t.name, toolset: t.toolset, tier: t.tier ?? "standard", description: t.description, deferred: !!t.deferred, mcp: t.toolset.startsWith("mcp:"), state: state(t.name, t.toolset), unavailable: why };
                 }).sort((a, b) => a.toolset.localeCompare(b.toolset) || a.name.localeCompare(b.name)));
+            }
+            // ── modules: the parts a person switches on or off, with what each adds to every message ──
+            if (p === "/api/modules" && req.method === "GET")
+                return json(res, 200, moduleView(rt));
+            if (p === "/api/modules" && req.method === "POST") {
+                const b = await body(req);
+                if (!Array.isArray(b.on))
+                    return json(res, 400, { error: "on: a list of parts" });
+                try {
+                    setModules(rt.cfg, b.on.map(String));
+                }
+                catch (e) {
+                    return json(res, 400, { error: errMsg(e) });
+                }
+                rt.refreshIdleSessions();
+                return json(res, 200, moduleView(rt));
             }
             if (p === "/api/tools/state" && req.method === "POST") {
                 const b = await body(req);
@@ -1083,6 +1121,26 @@ export async function startServer(rt, opts = {}) {
                 const t = setInterval(pump, 800);
                 req.on("close", () => clearInterval(t));
                 return;
+            }
+            // ── the council: several agents plan one thing together ──
+            if (p === "/api/council") {
+                const C = await import("../council/council.js");
+                if (req.method === "GET")
+                    return json(res, 200, C.current(rt) ?? { running: false, lines: [], plan: "", stories: [], error: "" });
+                const b = await body(req);
+                try {
+                    if (b.board) {
+                        const j = C.current(rt);
+                        if (!j?.stories.length)
+                            throw new Error("There are no stories yet");
+                        const n = C.toBoard(rt, String(b.board).slice(0, 80), j.stories, rt.defaultCwd());
+                        return json(res, 200, { board: n.id, stories: j.stories.length });
+                    }
+                    return json(res, 200, C.start(rt, String(b.brief ?? "")));
+                }
+                catch (e) {
+                    return json(res, 400, { error: errMsg(e) });
+                }
             }
             if (p === "/api/swarm/status" && req.method === "GET") {
                 const board = rt.kanban.boards.active();

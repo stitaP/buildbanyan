@@ -9,6 +9,7 @@ import { platform, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { EventEmitter } from "node:events";
 import { shortId, sha1 } from "../util/misc.js";
+import { resourceRoot } from "../util/resources.js";
 /** CPU seconds used so far by every process in a process group (ps TIME column), or -1 when ps cannot tell. */
 export function groupCpuSeconds(pgid) {
     try {
@@ -33,6 +34,7 @@ const MAX_CAPTURE = 4 * 1024 * 1024;
  * NODE_TEST_CONTEXT (set when the harness runs under `node --test`) makes every `node --test` the user runs skip its files. */
 export function childEnv() {
     const { NODE_TEST_CONTEXT: _drop, ...env } = process.env;
+    env.HARNESS_AGENT_DIR ??= resourceRoot(); // the help video recorder finds its browser parts here
     const shims = toolShims(env.PATH ?? "");
     if (shims)
         env.PATH = `${env.PATH ?? ""}:${shims}`; // last: a real python on PATH still wins

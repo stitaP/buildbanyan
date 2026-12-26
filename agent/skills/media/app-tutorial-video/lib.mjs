@@ -6,8 +6,8 @@ import { mkdirSync, writeFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 
-// playwright-core comes from the harness install (HARNESS_AGENT_DIR overrides where that is)
-const require = createRequire(join(process.env.HARNESS_AGENT_DIR ?? join(process.env.HOME, "Documents/GitHub/tool-harness/agent"), "package.json"));
+// playwright-core comes from the harness install, which gives its place in HARNESS_AGENT_DIR
+const require = createRequire(join(process.env.HARNESS_AGENT_DIR ?? process.cwd(), "package.json"));
 const { chromium } = require("playwright-core");
 const VOICE = process.env.VOICE ?? "Rishi", RATE = process.env.RATE ?? "170";
 // VERTICAL=1 records 9:16 reels (1080x1920): the team app full-screen at phone size, the console in a tall window that keeps its menu

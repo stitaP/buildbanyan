@@ -18,17 +18,23 @@ export async function workshopApi(rt, what, method, q, body, siteKey = () => "")
         if (what === "studio") {
             const S = await import("../studio/studio.js"), id = String((post ? b.id : q.get("id")) ?? "");
             if (post) {
+                if (b.action === "save") {
+                    const it = b.id ? S.item(rt, id) : null, made = S.save(rt, it?.kind ?? b.kind, b.spec, b.id ? { id } : {});
+                    return [200, { id: made.id, problems: await S.check(rt, made.id).catch((e) => [String(e.message).split("\n")[0]]) }];
+                }
                 if (b.action === "restore")
                     S.restore(rt, id, Number(b.version));
                 else if (b.action === "film")
                     await S.film(rt, id);
+                else if (b.action === "android")
+                    await (await import("../studio/android.js")).android(rt, id, { publisher: String(b.publisher ?? "") || undefined });
                 else
                     throw new Error("unknown action");
             }
             if (!id)
-                return [200, { items: S.items(rt) }];
-            const dir = S.folder(rt, id), site = `api/site/${siteKey(dir)}/`, movie = S.movie(rt, id);
-            return [200, { ...S.item(rt, id), site: `${site}index.html`, ...(movie ? { movie: site + movie } : {}) }];
+                return [200, { items: S.items(rt), make: { people: S.PEOPLE, cast: S.CAST, places: S.PLACES, music: (await import("../studio/sound.js")).MUSIC } }];
+            const dir = S.folder(rt, id), site = `api/site/${siteKey(dir)}/`, movie = S.movie(rt, id), app = (await import("../studio/android.js")).info(rt, id);
+            return [200, { ...S.item(rt, id), ...(["video", "help"].includes(S.item(rt, id).kind) ? { spec: S.spec(rt, id) } : {}), site: `${site}index.html`, ...(app ? { app: { ...app, path: `${site}android/` } } : {}), ...(movie ? { movie: site + movie } : {}) }];
         }
         return [404, { error: "not found" }];
     }

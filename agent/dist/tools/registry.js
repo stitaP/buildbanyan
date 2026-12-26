@@ -1,3 +1,4 @@
+import { offFor } from "../modules.js";
 import { editDistance } from "../util/misc.js";
 const TIER_RANK = { slm: 0, standard: 1, full: 2 };
 export class ToolRegistry {
@@ -9,10 +10,10 @@ export class ToolRegistry {
             this.tools.delete(t.name); }
     get(name) { return this.tools.get(name); }
     all() { return [...this.tools.values()]; }
-    isAvailable(t, rt) {
+    isAvailable(t, rt, anyPart = false) {
         if (rt.cfg.data.tools.disabled.includes(t.name))
             return false;
-        if (rt.cfg.policy?.disable_tools?.includes(t.name))
+        if (rt.cfg.policy?.disable_tools?.includes(t.name) || (!anyPart && offFor(rt.cfg, t)))
             return false;
         try {
             return t.available ? t.available(rt) === true : true;
@@ -36,7 +37,7 @@ export class ToolRegistry {
                 return false;
             if (TIER_RANK[t.tier ?? "standard"] > rank && !forced.has(t.name) && !forced.has(t.toolset))
                 return false;
-            return this.isAvailable(t, rt);
+            return this.isAvailable(t, rt, opts.anyPart);
         }).sort((a, b) => a.name.localeCompare(b.name));
     }
     /** Tools reachable via tool_search / use_tool (everything available but not active). */

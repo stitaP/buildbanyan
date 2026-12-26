@@ -61,7 +61,7 @@ export interface ProviderTelemetryHook {
 
 export class ResilientProvider implements Provider {
   active = 0;
-  constructor(private chain: Provider[], private retries = 3, private onEvent?: (msg: string) => void, private telemetry?: ProviderTelemetryHook, private baseUrls?: string[]) {
+  constructor(private chain: Provider[], private retries = 3, private onEvent?: (msg: string) => void, private telemetry?: ProviderTelemetryHook, private baseUrls?: string[], private closing?: AbortSignal) {
     if (!chain.length) throw new Error("no model configured");
   }
   get id() { return this.chain[this.active].id; }
@@ -69,6 +69,8 @@ export class ResilientProvider implements Provider {
   get contextWindow() { return this.chain[this.active].contextWindow; }
   ensureContext(): Promise<number> { return (this.chain[this.active] as any).ensureContext?.() ?? Promise.resolve(this.contextWindow); }
   async chat(req: ChatRequest): Promise<ChatResponse> {
+    // when the app closes, a call that nobody waits for ends too, instead of waiting minutes for a server that is gone
+    if (this.closing) req = { ...req, signal: req.signal ? AbortSignal.any([req.signal, this.closing]) : this.closing };
     let lastErr: any;
     for (let p = this.active; p < this.chain.length; p++) {
       const prov = this.chain[p];
@@ -158,7 +160,7 @@ export function buildMainProvider(cfg: ConfigStore, onEvent?: (m: string) => voi
   const models = [main, ...(cfg.data.fallback_models ?? [])].map((m) => ({ ...cfg.data.model, ...m } as ModelConfig));
   const chain = models.map((m) => buildProvider(m, cfg));
   const baseUrls = models.map((m) => m.base_url ?? "");
-  const resilient = new ResilientProvider(chain, cfg.data.agent.retries, onEvent, telemetry, baseUrls);
+  const resilient = new ResilientProvider(chain, cfg.data.agent.retries, onEvent, telemetry, baseUrls, cfg.closing.signal);
   if (cfg.data.router?.enabled && !override) {
     const makeInner = cfg.data.router.resident
       ? (_tier: "fast" | "strong", port: number, name: string, ctx: number) => buildProvider({ ...cfg.data.model, base_url: `http://127.0.0.1:${port}/v1`, name, ...(ctx ? { context_window: ctx } : {}) } as ModelConfig, cfg)
@@ -180,5 +182,5 @@ export function modelServerFor(cfg: ConfigStore): ModelServer | DuoServer {
 export function buildAuxProvider(cfg: ConfigStore, telemetry?: ProviderTelemetryHook): Provider {
   const aux = cfg.data.aux ?? {};
   const mc = { ...cfg.data.model, ...aux, tool_mode: "native" } as ModelConfig;
-  return new ResilientProvider([buildProvider(mc, cfg)], cfg.data.agent.retries, undefined, telemetry, [mc.base_url ?? ""]);
+  return new ResilientProvider([buildProvider(mc, cfg)], cfg.data.agent.retries, undefined, telemetry, [mc.base_url ?? ""], cfg.closing.signal);
 }
