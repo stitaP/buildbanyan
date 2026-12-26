@@ -167,6 +167,8 @@ Press Ctrl-C to stop sharing. Use `serve`, not `funnel`: `funnel` opens it to ev
 
 BuildBanyan can also work on GitHub's machines. You write an issue, add a label and get a pull request. [Set up GitHub builds](github-builds.html).
 
+To keep BuildBanyan running day and night, [put it on your own server](server.html).
+
 ## If something goes wrong
 
 | What you see | What to do |

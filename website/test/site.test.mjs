@@ -39,7 +39,7 @@ test("search basics: one h1, a unique title and description, canonical, valid st
     for (const [, j] of s.matchAll(/ld\+json">([\s\S]*?)<\/script>/g)) assert.ok(JSON.parse(j)["@type"]);
     if (!f.endsWith("404.html")) assert.ok(map.includes(`<loc>${s.match(/canonical" href="(.*?)"/)[1]}</loc>`), f);
   }
-  const faq = JSON.parse(readFileSync(join(OUT, "faq.html"), "utf8").match(/ld\+json">(.*FAQPage[\s\S]*?)<\/script>/)[1]); assert.equal(faq.mainEntity.length, 9); assert.ok(faq.mainEntity.every((q) => q.acceptedAnswer.text.length > 30));
+  const faq = JSON.parse(readFileSync(join(OUT, "faq.html"), "utf8").match(/ld\+json">(.*FAQPage[\s\S]*?)<\/script>/)[1]); assert.equal(faq.mainEntity.length, 12); assert.ok(faq.mainEntity.every((q) => q.acceptedAnswer.text.length > 30));
 });
 test("no guide text reaches the public site", () => {
   const all = walk(OUT).filter((f) => !f.endsWith(".png")).map((f) => readFileSync(f, "utf8")).join("\n");

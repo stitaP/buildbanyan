@@ -27,6 +27,18 @@ GGUF files from the Llama, Qwen, Gemma, Phi, Granite, Mistral and SmolLM familie
 
 No. BuildBanyan loads and runs the model file itself. If you already use llama.cpp and want to keep it, [a guide shows how](guides/#llama-cpp).
 
+## Can it run on a server?
+
+Yes. One command installs it on a Linux server you can reach with SSH, and it keeps working while your laptop is closed. [Your own server](server.html) shows how.
+
+## Can it make videos?
+
+Yes, two kinds: short films with moving characters, voices and music, and help videos that show how your finished app is used. [Make videos](videos.html).
+
+## Can I switch off what I do not need?
+
+Yes. Open **Settings**, then **Modules**. Fewer parts leave more room for your work, which helps small models most. [Choose your parts](modules.html).
+
 ## Is it free?
 
 It is free for personal, research, education and other noncommercial use under the PolyForm Noncommercial license. Commercial use needs a separate license.
