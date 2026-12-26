@@ -2,15 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://stitap.github.io/buildbanyan/</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/ai-agent-swarm.html</loc></url>
+<url><loc>https://stitap.github.io/buildbanyan/android-games.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/api-keys.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/faq.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/fine-tune-lora.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/getting-started.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/github-builds.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/install.html</loc></url>
+<url><loc>https://stitap.github.io/buildbanyan/modules.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/playground.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/privacy.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/run-gguf.html</loc></url>
+<url><loc>https://stitap.github.io/buildbanyan/server.html</loc></url>
+<url><loc>https://stitap.github.io/buildbanyan/videos.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/workshop.html</loc></url>
 <url><loc>https://stitap.github.io/buildbanyan/guides/</loc></url>
 </urlset>
