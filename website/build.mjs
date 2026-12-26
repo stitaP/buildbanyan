@@ -117,7 +117,7 @@ cd buildbanyan
 <p class="lead">Put one AI model on your own computer and build apps with it. There is no bill for each message, and your files stay with you. Once it is set up, it works without the internet.</p>
 <ol><li><b>Pick a model that fits</b><span>8 GB of memory is enough for a small one. With 32 GB you can run one that is much better at writing code.</span></li><li><b>Start it with one command</b><pre tabindex="0"><code>./start.sh --model ~/models/your-model.gguf</code></pre></li><li><b>Say what to build</b><span>A website, a small shop, a dashboard or a game. BuildBanyan tests the work and has the model fix what fails.</span></li></ol>
 <p class="real"><b>A real one:</b> a model on a Mac with 16 GB of memory wrote a website of 8 pages in 28 minutes. BuildBanyan put the pages together and checked every one.</p>
-<div class="acts"><a class="btn" href="run-gguf.html">Run your own model</a><a class="btn plain" href="#swarm">Bigger project? Add a swarm</a></div></div>
+<div class="acts"><a class="btn" href="run-gguf.html">Run your own model</a><a class="btn plain" href="ai-agent-swarm.html">Bigger project? Add a swarm</a></div></div>
 <canvas data-scene="laptop" role="img" aria-label="A banyan grows out of a laptop. Its roots, the AI model, stay inside the screen. Finished apps hang from its branches: a website, a shop, a dashboard and a game."></canvas></div></section>
 <section class="swarm" id="swarm"><div class="wrap"><h2>One project.<br>A whole swarm of agents.</h2>
 <p class="lead">A banyan stands on many trunks, yet it is one tree. Hand over a design, and a swarm of AI models builds it the same way: many at once, each on its own piece, all holding up one project.</p></div>
