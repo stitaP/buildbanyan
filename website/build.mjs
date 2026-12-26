@@ -104,8 +104,8 @@ const CAN = [
 ];
 
 const home = `<main id="main"><div id="demo"><div class="hero"><div class="wrap"><div class="say">
-<h1>Describe it. A swarm of AI agents <span class="grown">builds it.<svg viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 15C30 3 46 19 72 11S118 4 140 12s36 4 57-5"/></svg></span></h1>
-<p class="lead punch"><b>They plan it, write it, test it and fix their own mistakes.</b> You approve the plan and keep the code. It runs on your laptop, your own server or GitHub.</p>
+<h1>Describe it. Your local model or a swarm of AI agents <span class="grown">builds it.<svg viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 15C30 3 46 19 72 11S118 4 140 12s36 4 57-5"/></svg></span></h1>
+<p class="lead punch"><b>BuildBanyan plans the work, writes it, tests it and fixes its own mistakes.</b> Use one model on your own computer, or many at once. You approve the plan and keep the code.</p>
 <pre tabindex="0"><code>git clone https://github.com/stitaP/buildbanyan.git
 cd buildbanyan
 ./start.sh</code></pre>
