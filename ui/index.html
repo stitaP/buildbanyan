@@ -550,6 +550,9 @@ a.flink code { color: inherit; }
   #kb .kbcols > * { scroll-snap-align: start; }
   #kb.detail .kbmain { grid-template-columns: 0 1fr; }
 }
+.modhd{display:flex;gap:18px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}.modhd>div:first-child{flex:1 1 320px}.modhd b{font-size:15px}.modsum{flex:0 1 260px;font-size:12px}.modsum b{display:block;margin:2px 0 6px}.modsum i{display:block;height:8px;border-radius:9px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}.modsum u{display:block;height:100%;border-radius:9px;background:var(--accent,#2f9e58);transition:width .4s}
+.modh{margin:16px 0 0;font-size:13px}.modfix{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 18px}.modfix li{padding:7px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.modfix b,.modfix small{display:block}.modfix small{font-size:12px;opacity:.75;margin-top:2px}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}.mod{display:flex;gap:10px;padding:12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);cursor:pointer}.mod.on{border-color:var(--accent,#2f9e58)}.mod:not(.on) span{opacity:.72}.mod input{width:19px;height:19px;flex:none;margin:1px 0 0;accent-color:var(--accent,#2f9e58)}.mod:focus-within{outline:2px solid var(--accent,#2f9e58);outline-offset:2px}.mod b,.mod small,.mod em{display:block}.mod small{margin:3px 0 6px;font-size:12px}.mod em{font-style:normal;font-size:11.5px;opacity:.75}
 </style>
 </head>
 <body>
@@ -671,13 +674,14 @@ a.flink code { color: inherit; }
   <button class="btn" id="dvClose">Close</button></div>
   <div class="dvmain"><nav class="dvlist" id="dvList"></nav><div class="dvbody" id="dvBody"></div></div>
 </div>
-<div class="modal" id="settings"><div class="box"><div class="hd"><b id="settingsTitle">Agent Studio &amp; Settings</b><div class="stabs"><button data-st="stats">Stats &amp; APIs</button><button data-st="console">API Console</button><button data-st="functioning">Functioning</button><button data-st="local">Local Qwen</button><button class="on" data-st="agents">Agents</button><button data-st="swarm">Swarm</button><button data-st="tools">Tools</button><button data-st="general">General</button><button data-st="bench">Benchmarks</button></div><button class="btn" id="settingsClose">Close</button></div>
+<div class="modal" id="settings"><div class="box"><div class="hd"><b id="settingsTitle">Agent Studio &amp; Settings</b><div class="stabs"><button data-st="stats">Stats &amp; APIs</button><button data-st="console">API Console</button><button data-st="functioning">Functioning</button><button data-st="local">Local Qwen</button><button class="on" data-st="agents">Agents</button><button data-st="swarm">Swarm</button><button data-st="modules">Modules</button><button data-st="tools">Tools</button><button data-st="general">General</button><button data-st="bench">Benchmarks</button></div><button class="btn" id="settingsClose">Close</button></div>
   <div class="bd" id="stStats" hidden></div>
   <div class="bd" id="stConsole" hidden></div>
   <div class="bd" id="stFunctioning" hidden></div>
   <div class="bd" id="stLocal" hidden></div>
   <div class="bd" id="stAgents"></div>
   <div class="bd" id="stSwarm" hidden></div>
+  <div class="bd" id="stModules" hidden></div>
   <div class="bd" id="stTools" hidden></div>
   <div class="bd" id="stGeneral" hidden></div>
   <div class="bd" id="stBench" hidden></div>
@@ -714,6 +718,7 @@ a.flink code { color: inherit; }
 <div id="kbZoom"><img alt=""></div>
 <div class="modal" id="kbProj" style="z-index:40"><div class="box"><div class="hd"><b id="kbPjTitle">Projects</b><button class="btn" id="kbPjClose">Close</button></div><div class="bd" id="kbPjBody"></div></div></div>
 <div class="modal" id="kbDesign" style="z-index:40"><div class="box"><div class="hd"><b>New board from a design document</b><button class="btn" id="kbDsClose">Close</button></div><div class="bd" id="kbDsBody"></div></div></div>
+<script data-agents></script>
 <script>
 "use strict";
 const TOKEN = "__STITAP_TOKEN__";
@@ -1762,74 +1767,7 @@ async function loadAgents() {
   pick.innerHTML = '<option value="default">default</option>' + agentsCache.map((a) => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("");
   if ([...pick.options].some((o) => o.value === cur)) pick.value = cur;
 }
-function renderAgentList() {
-  const box = $("stAgents");
-  box.innerHTML = `<div class="hint2" style="margin-bottom:8px">Agents are saved under <b>agents:</b> in config.yaml. Start a chat with one from the picker next to “New chat”, switch with <b>/agent name</b>, delegate to one, or enable them for <b>Swarm</b> in the Swarm tab.</div>`;
-  for (const a of agentsCache) {
-    const sw = a.swarm ? `swarm ${a.swarm.enabled === false ? "off" : "on"} (${(a.swarm.strengths || []).join(",") || "general"} · max ${a.swarm.max_parallel || 2})` : "";
-    const keyInfo = a.model && a.model.api_key_env ? `${a.model.api_key_env} ${a.has_key ? "✓" : "missing"}` : "";
-    const d = el("div", "pitem", `<div class="n">${esc(a.name)}</div><div class="d">${esc(a.description || "(no description)")}</div>
-      <div class="m">${esc([a.tool_profile && `profile ${a.tool_profile}`, a.tools && `${a.tools.length} tools`, a.model && a.model.name && `model ${a.model.name}`, keyInfo, sw, a.max_iterations && `${a.max_iterations} steps`].filter(Boolean).join(" · ") || "inherits all settings")}</div>
-      <div class="row"><button class="btn" data-a="edit">Edit</button><button class="btn" data-a="chat">New chat with it</button>${a.swarm ? '<button class="btn" data-a="probe">Test</button>' : ""}<button class="btn danger" data-a="del">Delete</button><span class="hint2" data-r="probe"></span></div>`);
-    d.querySelector('[data-a="edit"]').onclick = () => agentForm(a);
-    d.querySelector('[data-a="chat"]').onclick = async () => { $("agentPick").value = a.name; $("settings").classList.remove("on"); await newSession(); };
-    if (d.querySelector('[data-a="probe"]')) d.querySelector('[data-a="probe"]').onclick = async (ev) => {
-      const btn = ev.currentTarget, out = d.querySelector('[data-r="probe"]');
-      btn.disabled = true; out.textContent = "Testing…";
-      try {
-        const r = await api("api/swarm/probe", { method: "POST", body: JSON.stringify({ agents: [a.name] }) });
-        const x = (r.results || [])[0];
-        out.textContent = x ? `${x.healthy ? "✓" : "✕"} HTTP ${x.status} (${Math.round(x.ms)} ms)${x.reply ? " · " + x.reply.slice(0, 60) : x.error ? " · " + x.error.slice(0, 80) : ""}` : "no result";
-      } catch (e) { out.textContent = e.message; }
-      btn.disabled = false;
-    };
-    d.querySelector('[data-a="del"]').onclick = async () => { if (!confirm(`Delete agent "${a.name}"? Chats already using it keep their current prompt.`)) return; await api(`api/agents/${encodeURIComponent(a.name)}`, { method: "DELETE" }); await loadAgents(); renderAgentList(); };
-    box.appendChild(d);
-  }
-  const add = el("button", "btn primary", "＋ New agent"); add.onclick = () => agentForm(null); box.appendChild(add);
-}
-function agentForm(a) {
-  const v = a || {}, m = v.model || {}, sw = v.swarm || {};
-  const box = $("stAgents");
-  const opt = (vals, cur, inherit) => (inherit ? `<option value="">${inherit}</option>` : "") + vals.map((x) => `<option ${x === cur ? "selected" : ""}>${x}</option>`).join("");
-  box.innerHTML = `<div class="sform">
-    <label>Name</label><input id="agName" value="${esc(v.name || "")}" placeholder="reviewer">
-    <label>Description</label><input id="agDesc" value="${esc(v.description || "")}" placeholder="Reviews code changes for bugs (shown to the main agent for delegation)">
-    <label class="full">Instructions (added to the system prompt)</label>
-    <textarea class="full" id="agInstr" placeholder="You are a meticulous code reviewer. Read the changed files, run the tests, and report concrete bugs with file:line…">${esc(v.instructions || "")}</textarea>
-    <h5>Tools</h5>
-    <label>Tool profile</label><select id="agProfile">${opt(["slm", "standard", "full"], v.tool_profile, "inherit default")}</select>
-    <label class="full">Or pick exact tools (overrides the profile; leave all unticked to use the profile)</label>
-    <div class="toolpick" id="agTools">${toolsCache.map((t) => `<label><input type="checkbox" value="${esc(t.name)}" ${(v.tools || []).includes(t.name) ? "checked" : ""}>${esc(t.name)}</label>`).join("")}</div>
-    <h5>Model (empty = the main model)</h5>
-    <label>Model name</label><input id="agModel" value="${esc(m.name || "")}" placeholder="qwen3-coder-30b">
-    <label>Server URL</label><input id="agBase" value="${esc(m.base_url || "")}" placeholder="http://127.0.0.1:8081/v1">
-    <label>API key env var</label><input id="agKeyEnv" value="${esc(m.api_key_env || "")}" placeholder="NVIDIA_API_KEY (optional)">
-    <label>Temperature</label><input id="agTemp" type="number" step="0.1" min="0" max="2" value="${m.temperature ?? ""}">
-    <h5>Swarm (optional)</h5>
-    <label>Swarm member</label><select id="agSwOn"><option value="off" ${!v.swarm ? "selected" : ""}>Not in swarm</option><option value="on" ${v.swarm && sw.enabled !== false ? "selected" : ""}>Enabled in swarm</option><option value="disabled" ${v.swarm && sw.enabled === false ? "selected" : ""}>Configured (disabled)</option></select>
-    <label>Strengths (comma-separated)</label><input id="agSwStr" value="${esc((sw.strengths || []).join(", "))}" placeholder="backend, ui, tests, docs, ml, research, general">
-    <label>Max parallel cards</label><input id="agSwMax" type="number" min="1" max="10" value="${sw.max_parallel ?? ""}" placeholder="1">
-    <h5>Behaviour</h5>
-    <label>Personality</label><input id="agPers" value="${esc(v.personality || "")}" placeholder="optional">
-    <label>Steps per turn</label><input id="agIter" type="number" min="1" max="1000" value="${v.max_iterations ?? ""}" placeholder="inherit">
-    <div class="full row" style="display:flex;gap:8px;margin-top:6px"><button class="btn primary" id="agSave">Save agent</button><button class="btn" id="agCancel">Cancel</button><span class="err" id="agErr"></span></div>
-  </div>`;
-  $("agCancel").onclick = renderAgentList;
-  $("agSave").onclick = async () => {
-    const swMode = $("agSwOn").value;
-    const swStr = $("agSwStr").value.split(",").map((x) => x.trim()).filter(Boolean);
-    const body = {
-      name: $("agName").value.trim(), rename_from: v.name, description: $("agDesc").value, instructions: $("agInstr").value,
-      tool_profile: $("agProfile").value || undefined, tools: [...$("agTools").querySelectorAll("input:checked")].map((x) => x.value),
-      model: { name: $("agModel").value, base_url: $("agBase").value, api_key_env: $("agKeyEnv").value, temperature: $("agTemp").value },
-      ...(swMode !== "off" ? { swarm: { enabled: swMode === "on", strengths: swStr.length ? swStr : ["general"], max_parallel: Number($("agSwMax").value) || 1 } } : {}),
-      personality: $("agPers").value, max_iterations: $("agIter").value,
-    };
-    try { await api("api/agents", { method: "POST", body: JSON.stringify(body) }); await loadAgents(); renderAgentList(); }
-    catch (e) { $("agErr").textContent = e.message; }
-  };
-}
+const renderAgentList = () => AgentOptions.list($("stAgents"), { api: (p, x) => api(p.slice(1), x), agents: agentsCache, tools: toolsCache, reload: async () => { await loadAgents(); return agentsCache; }, chat: async (name) => { $("agentPick").value = name; $("settings").classList.remove("on"); await newSession(); } });
 async function renderSwarm() {
   const box = $("stSwarm");
   box.innerHTML = '<div class="hint2">Loading swarm agents…</div>';
@@ -1959,6 +1897,29 @@ function fieldHtml(k, label, type, val) {
     : `<input data-k="${k}" ${type === "number" ? 'type="number" step="any" data-t="number"' : 'type="text"'} value="${esc(val ?? "")}">`;
   return `<label>${esc(label)}</label>${input}`;
 }
+/* Modules: the parts a person uses. What is off is not sent to the model, does not run, and leaves the screen. */
+function applyModules(v) {
+  const on = (id) => v.modules.find((m) => m.id === id)?.on !== false;
+  document.querySelector('.tabs [data-pane="rag"]').hidden = !on("library");
+  $("workshopLink").hidden = !["github", "browser", "pages", "animation", "games"].some(on);
+  const cur = document.querySelector(".tabs button.on"); if (cur?.hidden) document.querySelector('.tabs [data-pane="chats"]').click();
+}
+async function renderModules() {
+  const box = $("stModules"); let v = await api("api/modules");
+  const size = (n) => Math.round(n / 10) * 10, draw = () => {
+    const total = v.base + v.modules.reduce((a, m) => a + (m.on ? m.tokens : 0), 0), most = v.base + v.modules.reduce((a, m) => a + m.tokens, 0);
+    box.innerHTML = `<div class="modhd"><div><b>Choose what you use</b><div class="hint2">What is off is not sent to the model, does not run and leaves the menus. Your files and earlier work stay.</div></div>
+      <div class="modsum"><span>Tool instructions in each message</span><b>about ${size(total).toLocaleString()} tokens</b><i><u style="width:${Math.max(3, total / most * 100)}%"></u></i></div></div>
+      <div class="tbar"><button class="btn" data-set="all">Everything</button><button class="btn" data-set="light">Light: only what is always on</button><span class="hint2" id="modMsg" role="status"></span></div>
+      <h5 class="modh">Your choice</h5><div class="mods">${v.modules.map((m) => `<label class="mod${m.on ? " on" : ""}"><input type="checkbox" data-m="${m.id}" ${m.on ? "checked" : ""}><span><b>${esc(m.title)}</b><small>${esc(m.about)}</small><em>${m.tokens ? `${size(m.tokens).toLocaleString()} tokens in each message` : "Loaded only when needed"}</em></span></label>`).join("")}</div>
+      <h5 class="modh">Always on: the trunk of BuildBanyan</h5><ul class="modfix">${v.always.map((m) => `<li><b>${m.link ? `<a href="${esc(m.link.slice(1))}" target="_blank" rel="noopener">${esc(m.title)}</a>` : esc(m.title)}</b><small>${esc(m.about)}</small></li>`).join("")}</ul>`;
+    box.querySelectorAll("[data-m]").forEach((c) => c.onchange = () => save([...box.querySelectorAll("[data-m]:checked")].map((x) => x.dataset.m), c.dataset.m));
+    box.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => save(b.dataset.set === "all" ? v.modules.map((m) => m.id) : []));
+  };
+  const save = async (on, focus) => { box.querySelectorAll("input,button").forEach((x) => x.disabled = true); let msg = "Saved. It applies from your next message."; try { v = await api("api/modules", { method: "POST", body: JSON.stringify({ on }) }); toolsCache = []; applyModules(v); } catch (e) { msg = e.message; } draw(); $("modMsg").textContent = msg; if (focus) box.querySelector(`[data-m="${focus}"]`).focus(); };
+  draw();
+}
+api("api/modules").then(applyModules).catch(() => undefined);
 async function renderTools() {
   const box = $("stTools");
   box.textContent = "Loading…";
@@ -2019,8 +1980,8 @@ async function renderTools() {
     catch (e) { $("toolMsg").textContent = e.message; }
   };
 }
-const STUDIO_TABS = ["stats", "console", "functioning", "local", "swarm", "tools", "bench"];
-const SETTINGS_CONTAINERS = { stats: "stStats", console: "stConsole", functioning: "stFunctioning", local: "stLocal", agents: "stAgents", swarm: "stSwarm", tools: "stTools", general: "stGeneral", bench: "stBench" };
+const STUDIO_TABS = ["stats", "console", "functioning", "local", "swarm", "modules", "tools", "bench"];
+const SETTINGS_CONTAINERS = { stats: "stStats", console: "stConsole", functioning: "stFunctioning", local: "stLocal", agents: "stAgents", swarm: "stSwarm", modules: "stModules", tools: "stTools", general: "stGeneral", bench: "stBench" };
 let settingsTabSeq = 0;
 async function openSettingsTab(tab) {
   const seq = ++settingsTabSeq;
@@ -2041,6 +2002,7 @@ async function openSettingsTab(tab) {
     else if (tab === "swarm") await renderSwarm();
     else if (tab === "bench") await renderBench();
     else if (tab === "general") await renderGeneral();
+    else if (tab === "modules") await renderModules();
     else if (tab === "tools") await renderTools();
     else renderAgentList();
   } catch (e) {

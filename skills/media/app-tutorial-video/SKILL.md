@@ -6,6 +6,8 @@ version: 1.0.0
 
 # App tutorial videos
 
+For one video, on any computer, the `studio` tool with kind `help` is simpler. Use this skill for a series kept in the project.
+
 Use this skill when a card asks for a tutorial, how-to or demo video of an app. The recorder in this folder drives the
 **real** app with Playwright, so the video shows what a user really sees. Never fake a video (stills, slides, a mock page,
 a copied video from another app). The harness checks every video with `check-video.mjs`.
