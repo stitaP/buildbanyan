@@ -103,9 +103,13 @@ const CAN = [
   ["orchard", "Hundreds of tools, and one memory for the whole company", "One branch, many kinds of fruit. You say what you need, and the agents pick the tool. What they learn and build in one project is ready for your next one.", KINDS, "Browse the documentation", "guides/"],
 ];
 
+/** A rocket with leaves for fins. It hops twice, flies off and grows back (style.css, .rocket). */
+const ROCKET = '<svg class="rocket" viewBox="0 0 48 84" aria-hidden="true"><g class="fly"><path class="flame" d="M16 60Q24 92 32 60Q24 66 16 60Z" fill="#ffb627"/><path class="flame in" d="M20 60Q24 78 28 60Z" fill="#fff3d6"/><path d="M14 40C2 42 0 54 3 64 12 62 17 56 17 50Z" fill="#35a35c"/><path d="M34 40C46 42 48 54 45 64 36 62 31 56 31 50Z" fill="#1f7a44"/><path d="M24 2C36 14 37 34 32 60H16C11 34 12 14 24 2Z" fill="#f4f7fc" stroke="#33415c" stroke-width="2"/><path d="M24 2C29 7 32 13 33.500 20H14.500C16 13 19 7 24 2Z" fill="#e2572b"/><circle cx="24" cy="32" r="5.500" fill="#7db4ff" stroke="#33415c" stroke-width="2"/></g></svg>';
+
 const home = `<main id="main"><div id="demo"><div class="hero"><div class="wrap"><div class="say">
-<h1>Describe it. Your local model or a swarm of AI agents <span class="grown">builds it.<svg viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 15C30 3 46 19 72 11S118 4 140 12s36 4 57-5"/></svg></span></h1>
-<p class="lead punch"><b>BuildBanyan plans the work, writes it, tests it and fixes its own mistakes.</b> Use one model on your own computer, or many at once. You approve the plan and keep the code.</p>
+<h1>Describe your app, <br>BuildBanyan <span class="does"><span class="plans">Plans</span> <span class="builds grown">Builds<svg viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 15C30 3 46 19 72 11S118 4 140 12s36 4 57-5"/></svg></span> <span class="ships"><span>Deploys</span>${ROCKET}</span></span></h1>
+<ul class="who"><li>Your local model</li><li>An agent</li><li>A swarm of agents</li></ul>
+<p class="lead punch">Pick who does the work. You approve the plan and keep the code.</p>
 <pre tabindex="0"><code>git clone https://github.com/stitaP/buildbanyan.git
 cd buildbanyan
 ./start.sh</code></pre>
