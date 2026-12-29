@@ -33,6 +33,7 @@ const HOME = env.STITAP_ROOT ?? join(homedir(), ".stitap");
 
 // ── arguments ──
 const argv = process.argv.slice(2);
+const own = argv[0] === "deploy" ? argv.splice(1) : null;   // its options (--port, --model, --no-open, --help) are about the server, not about this computer
 const flag = (name) => { const i = argv.indexOf(name); if (i < 0) return undefined; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const noOpen = argv.includes("--no-open"); if (noOpen) argv.splice(argv.indexOf("--no-open"), 1);
 const help = argv.includes("--help") || argv.includes("-h");
@@ -193,8 +194,11 @@ async function ask(question, choices) {
 // ── commands ──
 if (command === "check") process.exit((await checks({ forStart: false })) ? 1 : 0);
 if (["setup", "doctor", "chat", "github", "browser", "modules", "council", "deploy", "password"].includes(command)) {
-  if (command !== "github" && (await checks({ forStart: true })) && command !== "doctor") process.exit(1);
-  hand(process.execPath, [HARNESS, ...P, ...(command === "chat" ? [] : [command]), ...argv.slice(1)]);
+  // a deployment needs no model or free port here, so the checks speak only when something is wrong
+  const log = console.log, held = []; if (own) console.log = (...a) => held.push(a);
+  const failed = command !== "github" && (await checks({ forStart: true })); console.log = log;
+  if (failed && command !== "doctor") { for (const a of held) log(...a); process.exit(1); }
+  hand(process.execPath, [HARNESS, ...P, ...(command === "chat" ? [] : [command]), ...(own ?? argv.slice(1))]);
 } else if (command === "start") {
   if (await checks({ forStart: true })) process.exit(1);
   const serveArgs = noOpen ? ["serve", "--port", String(port)] : ["ui", "--port", String(port)];

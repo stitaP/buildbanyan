@@ -126,6 +126,7 @@ ${bold("Automation")}
   harness kanban done <key> | enrich [board] | import … [--enrich] | projects | project new|show|update|use|archive|unarchive|delete|folder add/set/rm|attach … | boards | board new <name> [--project <dir>] [--in <project>] [--desc ..] | board show|update <name> [--to ..] [--desc ..] [--project <dir>] [--in <project>] | board project <name> --project <dir> | update <key> [--title ..] [--status ..] [--folder ..] | rm <key> --yes | board use|rename|archive|unarchive|clear|delete|save|restore <name> [--yes] | move <keys> --to <board> | link <key> <type> <key> | list | board | report | show <key> | add "<title>" [--type epic | --parent MF001] [--goal ..] [--test "<cmd>"] | comment <key> "<text>" [--reply <id>] | run | resume | test <key> | verify <key> | gentests <key> | regression [key] | sync <key> | import <planDir> --project <dir> [--tests <dir>]
   harness kanban hybrid [--apply] [--external claude]   split the board: small self-contained cards to the local model, hard ones (UI, security, integration, money, no test) to an external worker; assign <key> local|claude|<name>; add … --assignee <name>
   harness deploy <me@server>   put BuildBanyan on a machine that stays on (deploy help shows the rest)
+  harness deploy app <folder> [me@server]   put a website or app you made on your server (deploy app help)
   harness password set | off | domain <address>   ask for a password on the app's pages
   harness modules [on <name> | off <name> | light | all]   choose the parts you use, to keep it light
   harness council "<what to plan>" [--file brief.md] [--board "name"]   your agents propose, object and agree on one plan with stories
@@ -188,7 +189,7 @@ async function oneShot(f: Flags, prompt: string) {
 export async function main(argv: string[]): Promise<void> {
   const { cmd, flags: f } = parseArgs(argv);
   if (f.version) { console.log(VERSION); return; }
-  if (f.help || cmd[0] === "help") { console.log(HELP); return; }
+  if ((f.help && cmd[0] !== "deploy") || cmd[0] === "help") { console.log(HELP); return; }
   if (f.query) return oneShot(f, f.query);
   const [c, ...rest] = cmd;
 

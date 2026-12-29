@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { ask, askSecret, canAsk } from "../cli/ask.js";
+import { appCli } from "./app-cli.js";
 import * as D from "./deploy.js";
 export const HELP = `Put BuildBanyan on a machine that stays on, and use it from anywhere.
 
@@ -21,6 +22,9 @@ export const HELP = `Put BuildBanyan on a machine that stays on, and use it from
   deploy open <web address>     the steps for your own address with HTTPS
   deploy remove [--with-data]   take it off the server
 
+  deploy app <folder>           put a project you made on the server too: a website or a Node.js app
+  deploy apps                   the projects that are there         deploy app help  shows the rest
+
 The commands after the first one use the last server. Name another with --server <me@server>.`;
 const VERBS = ["connect", "status", "logs", "stop", "start", "update", "rollback", "backup", "restore", "password", "open", "remove"];
 const local = (u) => { try {
@@ -31,6 +35,8 @@ catch {
     return true;
 } };
 export async function deployCli(argv, cfg, openBrowser) {
+    if (argv[0] === "app" || argv[0] === "apps")
+        return appCli(argv, openBrowser);
     const words = [], o = {}, takes = ["--ssh-port", "--port", "--repo", "--ref", "--server", "--base-url", "-m", "--model", "-p", "--profile", "-n"], bare = ["--yes", "--dry-run", "--with-data", "--no-open", "--help"];
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];

@@ -101,6 +101,14 @@ Films have moving characters, voices and music, and a help video shows how your 
 
 It shows each step, asks, and installs BuildBanyan on a computer that stays on. [Your own server](https://stitap.github.io/buildbanyan/server.html)
 
+The website or app your agents built can run there too:
+
+```bash
+./start.sh deploy app my-shop
+```
+
+It keeps its data, stays away from your keys, and goes back to the version before if a new one does not answer.
+
 ## Keep it light
 
 Switch off the parts you do not use, in Settings under Modules or with `./start.sh modules light`. [Choose what you use](https://stitap.github.io/buildbanyan/modules.html)

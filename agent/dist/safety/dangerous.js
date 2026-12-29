@@ -21,6 +21,7 @@ const RULES = [
     [/\bdel\s+\/[sfq]/i, "forced delete (cmd)"],
     [/\b(reg\s+delete|Remove-ItemProperty\s+.*HKLM)/i, "registry deletion"],
     [/\b(npm|pnpm|yarn)\s+publish\b|\btwine\s+upload\b|\bcargo\s+publish\b/, "publishing a package"],
+    [/\b(harness(\.mjs)?|start\.(sh|ps1|mjs))["']?\s+(-{1,2}[\w-]+(=|\s+)\S+\s+)*deploy\b(?!\s+(help|apps|status)\b)/, "changing something on your server"],
     [/\b(DROP\s+(TABLE|DATABASE)|TRUNCATE\s+TABLE)\b/i, "destructive SQL"],
     [/\bhistory\s+-c\b|\bunset\s+HISTFILE\b/, "history tampering"],
     [/(^|[;&|]\s*)>\s*~?\/?\.\w*(bashrc|zshrc|profile)\b/, "overwrite shell profile"],

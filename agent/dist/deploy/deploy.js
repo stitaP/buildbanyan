@@ -35,16 +35,23 @@ export function remote(s, command, o = {}) {
     });
 }
 /** A script for the server's own shell. Values are quoted, and come before it. */
-const script = (s, body, vars = {}, o = {}) => remote(s, "sh -s", { ...o, input: `set -eu\nB="$HOME/.buildbanyan"; D="$HOME/.stitap"; PORT=${Number(s.port)}\nexport XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"\n${Object.entries(vars).map(([k, v]) => `${k}=${quote(String(v))}`).join("\n")}\n${LIB}\n${body}\n` });
+export const script = (s, body, vars = {}, o = {}) => remote(s, "sh -s", { ...o, input: `set -eu\nB="$HOME/.buildbanyan"; D="$HOME/.stitap"; PORT=${Number(s.port)}\nexport XDG_RUNTIME_DIR="\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"\n${Object.entries(vars).map(([k, v]) => `${k}=${quote(String(v))}`).join("\n")}\n${LIB}\n${body}\n` });
 const LIB = `
 PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"; export PATH   # a command over SSH gets a short list of folders
 find_node() { for n in "$B/node/bin/node" "$(command -v node 2>/dev/null || true)" "$HOME"/.nvm/versions/node/*/bin/node "$HOME"/.volta/bin/node; do [ -n "$n" ] && [ -x "$n" ] && "$n" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>20||a===20&&b>=3?0:1)' 2>/dev/null && { echo "$n"; return 0; }; done; return 1; }
+stay() { [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] || loginctl enable-linger "$(id -un)" >/dev/null 2>&1 || echo "linger=no"; }   # keep running when nobody is signed in
 has_systemd() { [ -f "$B/no-systemd" ] && return 1; command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; }
 healthy() { "$NODE" -e 'fetch("http://127.0.0.1:"+process.argv[1]+"/api/health",{signal:AbortSignal.timeout(2500)}).then(r=>r.json()).then(j=>process.exit(j.ok?0:1),()=>process.exit(1))' "$PORT"; }
 alive() { [ -f "$B/pid" ] && kill -0 "$(cat "$B/pid")" 2>/dev/null; }
 stop_app() { if has_systemd && [ -f "$HOME/.config/systemd/user/buildbanyan.service" ]; then systemctl --user stop buildbanyan 2>/dev/null || true; fi; if alive; then P=$(cat "$B/pid"); kill "$P" 2>/dev/null || true; i=0; while kill -0 "$P" 2>/dev/null && [ $i -lt 60 ]; do sleep 0.25; i=$((i+1)); done; kill -9 "$P" 2>/dev/null || true; fi; rm -f "$B/pid"; }
 start_app() { if has_systemd && [ -f "$HOME/.config/systemd/user/buildbanyan.service" ]; then systemctl --user restart buildbanyan; else stop_app; nohup sh "$B/run.sh" >>"$B/app.log" 2>&1 </dev/null & echo $! >"$B/pid"; fi; }
 wait_app() { i=0; while [ $i -lt 40 ]; do healthy && return 0; [ ! -f "$B/pid" ] || alive || return 1; sleep 1; i=$((i+1)); done; return 1; }
+get_node() { case "$(uname -m)" in x86_64|amd64) NA=x64;; *) NA=arm64;; esac
+  T=$(mktemp -d "$1-XXXXXX"); U=https://nodejs.org/dist/latest-v24.x
+  get() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -q "$1" -O "$2"; fi; }
+  get "$U/SHASUMS256.txt" "$T/sums"; F=$(awk '{print $2}' "$T/sums" | grep -E "^node-v[0-9.]+-linux-$NA\\.tar\\.gz$" | head -1); [ -n "$F" ] || { echo "nodejs.org has no version for this server" >&2; exit 1; }
+  get "$U/$F" "$T/$F"; (cd "$T" && grep " $F\\$" sums | sha256sum -c - >/dev/null) || { rm -rf "\${T:?}"; echo "The download of Node.js was damaged. Nothing was changed. Try again" >&2; exit 1; }
+  mkdir "$T/n"; tar -xzf "$T/$F" -C "$T/n" --strip-components=1; rm -rf "\${1:?}"; mv "$T/n" "$1"; rm -rf "\${T:?}"; }
 app_log() { if has_systemd && [ -f "$HOME/.config/systemd/user/buildbanyan.service" ]; then journalctl --user -u buildbanyan -n "$1" --no-pager -o cat 2>/dev/null || true; else tail -n "$1" "$B/app.log" 2>/dev/null || true; fi; }
 `;
 const NEED = 'NODE=$(find_node) || { echo "BuildBanyan is not on this server yet. Run: deploy <server>" >&2; exit 3; }\n[ -e "$B/current" ] || { echo "BuildBanyan is not on this server yet. Run: deploy <server>" >&2; exit 3; }';
@@ -96,12 +103,7 @@ export async function fetchVersion(s, repo, ref) {
     const t = await script(s, `
 mkdir -p "$B/releases" "$D" "$HOME/buildbanyan-projects"; chmod 700 "$B" "$D"
 if ! NODE=$(find_node); then
-  case "$(uname -m)" in x86_64|amd64) A=x64;; *) A=arm64;; esac
-  T=$(mktemp -d "$B/node-XXXXXX"); U=https://nodejs.org/dist/latest-v24.x
-  get() { if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -q "$1" -O "$2"; fi; }
-  get "$U/SHASUMS256.txt" "$T/sums"; F=$(awk '{print $2}' "$T/sums" | grep -E "^node-v[0-9.]+-linux-$A\\.tar\\.gz$" | head -1); [ -n "$F" ] || { echo "nodejs.org has no version for this server" >&2; exit 1; }
-  get "$U/$F" "$T/$F"; (cd "$T" && grep " $F\\$" sums | sha256sum -c - >/dev/null) || { rm -rf "$T"; echo "The download of Node.js was damaged. Nothing was changed. Try again" >&2; exit 1; }
-  mkdir "$T/n"; tar -xzf "$T/$F" -C "$T/n" --strip-components=1; rm -rf "$B/node"; mv "$T/n" "$B/node"; rm -rf "$T"; NODE=$(find_node)
+  get_node "$B/node"; NODE=$(find_node)
 fi
 N="$B/releases/new-$$"; trap 'rm -rf "$N"' EXIT
 GIT_TERMINAL_PROMPT=0 git clone -q --depth 1 \${REF:+--branch "$REF"} "$REPO" "$N"
@@ -132,7 +134,7 @@ PATH="$(dirname "$NODE"):\\$PATH"; export PATH
 exec "$NODE" "$B/current/agent/bin/harness.mjs" serve --host 127.0.0.1 --port $PORT
 EOF
 chmod 700 "$B/run.sh"
-if has_systemd; then U="$HOME/.config/systemd/user"; mkdir -p "$U"; printf '[Unit]\\nDescription=BuildBanyan\\n\\n[Service]\\nExecStart=/bin/sh %%h/.buildbanyan/run.sh\\nRestart=on-failure\\nRestartSec=5\\nUMask=0077\\n\\n[Install]\\nWantedBy=default.target\\n' >"$U/buildbanyan.service"; systemctl --user daemon-reload; systemctl --user enable buildbanyan >/dev/null 2>&1; loginctl enable-linger "$(id -un)" >/dev/null 2>&1 || echo "linger=no"; fi
+if has_systemd; then U="$HOME/.config/systemd/user"; mkdir -p "$U"; printf '[Unit]\\nDescription=BuildBanyan\\n\\n[Service]\\nExecStart=/bin/sh %%h/.buildbanyan/run.sh\\nRestart=on-failure\\nRestartSec=5\\nUMask=0077\\n\\n[Install]\\nWantedBy=default.target\\n' >"$U/buildbanyan.service"; systemctl --user daemon-reload; systemctl --user enable buildbanyan >/dev/null 2>&1; stay; fi
 use() { rm -f "$B/next"; ln -s "$B/releases/$1" "$B/next"; "$NODE" -e 'require("fs").renameSync(process.argv[1],process.argv[2])' "$B/next" "$B/current"; }
 stop_app; use "$VERSION"; start_app
 if wait_app; then [ -n "$OLD" ] && [ "$OLD" != "$VERSION" ] && echo "$OLD" >"$B/previous"; echo "result=ok"
@@ -192,17 +194,18 @@ export async function freePort(from) { for (let p = from; p < from + 50; p++)
     if (await new Promise((ok) => { const x = createServer(); x.once("error", () => ok(false)); x.listen(p, "127.0.0.1", () => x.close(() => ok(true))); }))
         return p; throw new Error("No free port on this computer"); }
 /** The app of the server on a port of this computer, until it is closed. */
-export async function connect(s, from = 7420) {
-    const port = await freePort(from), child = spawn(program(), ["-N", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=20", "-o", "ConnectTimeout=15", "-L", `127.0.0.1:${port}:127.0.0.1:${s.port}`, ...(s.sshPort ? ["-p", String(s.sshPort)] : []), "--", s.target], { stdio: ["inherit", "ignore", "inherit"] }), url = `http://127.0.0.1:${port}/`;
+// A connection of its own: a shared one (ControlMaster in someone's SSH settings) would take the port over and this ssh would end at once
+export async function connect(s, from = 7420, path = "api/health") {
+    const port = await freePort(from), child = spawn(program(), ["-N", "-o", "ControlMaster=no", "-o", "ControlPath=none", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=20", "-o", "ConnectTimeout=15", "-L", `127.0.0.1:${port}:127.0.0.1:${s.port}`, ...(s.sshPort ? ["-p", String(s.sshPort)] : []), "--", s.target], { stdio: ["inherit", "ignore", "inherit"] }), url = `http://127.0.0.1:${port}/`;
     let gone = false;
     const ended = new Promise((ok) => { child.on("error", () => { gone = true; ok(1); }); child.on("close", (c) => { gone = true; ok(c); }); });
     for (let i = 0; i < 240 && !gone; i++) {
-        if (await fetch(`${url}api/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false))
+        if (await fetch(url + path, { redirect: "manual", signal: AbortSignal.timeout(2000) }).then((r) => r.status < (path ? 400 : 500), () => false))
             return { url, child, ended };
         await new Promise((r) => setTimeout(r, 500));
     }
     child.kill();
-    throw new Error(`Could not reach BuildBanyan on ${s.target}. See: deploy status`);
+    throw new Error(`Could not reach it on ${s.target}. See: deploy status`);
 }
 // the servers this person has used, so later commands need no name
 const book = () => join(process.env.STITAP_ROOT ?? join(homedir(), ".stitap"), "servers.json");

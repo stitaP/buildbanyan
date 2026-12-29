@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { ask, askSecret, canAsk } from "../cli/ask.js";
 import type { ConfigStore } from "../config.js";
+import { appCli } from "./app-cli.js";
 import * as D from "./deploy.js";
 
 export const HELP = `Put BuildBanyan on a machine that stays on, and use it from anywhere.
@@ -23,11 +24,15 @@ export const HELP = `Put BuildBanyan on a machine that stays on, and use it from
   deploy open <web address>     the steps for your own address with HTTPS
   deploy remove [--with-data]   take it off the server
 
+  deploy app <folder>           put a project you made on the server too: a website or a Node.js app
+  deploy apps                   the projects that are there         deploy app help  shows the rest
+
 The commands after the first one use the last server. Name another with --server <me@server>.`;
 const VERBS = ["connect", "status", "logs", "stop", "start", "update", "rollback", "backup", "restore", "password", "open", "remove"];
 const local = (u: string) => { try { const h = new URL(u).hostname; return /^(localhost|0\.0\.0\.0|\[::1\]|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.endsWith(".local"); } catch { return true; } };
 
 export async function deployCli(argv: string[], cfg: ConfigStore, openBrowser: (u: string) => void): Promise<void> {
+  if (argv[0] === "app" || argv[0] === "apps") return appCli(argv, openBrowser);
   const words: string[] = [], o: Record<string, string> = {}, takes = ["--ssh-port", "--port", "--repo", "--ref", "--server", "--base-url", "-m", "--model", "-p", "--profile", "-n"], bare = ["--yes", "--dry-run", "--with-data", "--no-open", "--help"];
   for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (takes.includes(a)) { if (argv[i + 1] === undefined) throw new Error(`${a} needs a value`); o[a.replace(/^-+/, "")] = argv[++i]; } else if (bare.includes(a)) o[a.slice(2)] = "1"; else if (a.startsWith("-")) throw new Error(`Unknown option ${a}. See: deploy help`); else words.push(a); }
   const say = (t: string) => console.log(t); let verb = words[0] ?? ""; if (!verb && !o.server || verb === "help" || o.help) return say(HELP);

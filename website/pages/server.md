@@ -2,7 +2,7 @@
 short: Put BuildBanyan on a computer that stays on, and open it from anywhere
 title: Run BuildBanyan on your own server with one command
 nav: Your own server
-description: Install BuildBanyan on a server over SSH, open it in your browser, update it, go back, make backups, and use your own web address with a password.
+description: Install BuildBanyan on a server over SSH, open it in your browser, update it, go back, make backups, use your own web address with a password, and run the apps you made there too.
 ---
 
 # Plant it on a server
@@ -86,9 +86,42 @@ For this you need your own web address, such as `build.example.com`.
 
 3. Open the address on your phone and sign in.
 
+## Put your own app there too
+
+When your agents have finished a website or an app, the same server can run it. Name its folder:
+
+```
+./start.sh deploy app my-shop
+```
+
+You see each step first and type **yes**. It works for websites, and for apps that run on Node.js. Its files are sent, it starts, and it is checked. If a newer version does not answer, the version before it comes back by itself.
+
+- **It lives apart.** The app stays inside its own folder. It cannot read BuildBanyan's keys or start other programs.
+- **Its data stays.** What people enter in the app is kept when you send a newer version. The data on your computer is sent only if you add `--with-data`, and only the first time.
+- **Private files stay here.** Passwords in `.env`, key files, databases and logs are not sent. If the app needs the settings in `.env`, add `--with-env`.
+
+| You want to | Type |
+|---|---|
+| See it in your browser | `./start.sh deploy app connect my-shop` |
+| See all your apps there | `./start.sh deploy apps` |
+| Give it a setting, such as a key | `./start.sh deploy app env my-shop PAY_KEY` |
+| Go back one version | `./start.sh deploy app rollback my-shop` |
+| Read what it says | `./start.sh deploy app logs my-shop` |
+| Save its data to this computer | `./start.sh deploy app backup my-shop` |
+| Take it off the server | `./start.sh deploy app remove my-shop` |
+
+To open it to everyone, give it a web address. You then see the last steps, which are yours:
+
+```
+./start.sh deploy app address my-shop shop.example.com
+```
+
+The wall around an app stops ordinary mistakes and curious code. It is not made to hold a hostile program, so send only apps you trust. Some apps need to start other programs. For those there is `--trust`, which takes the wall away.
+
 ## If something goes wrong
 
 - **Could not connect**: try the plain `ssh` command first.
 - **The server cannot reach your model**: your model runs on your own computer. Choose an online service with `--base-url`.
 - **It stops when you sign out**: run `sudo loginctl enable-linger $USER` on the server once.
 - **It did not start**: `./start.sh deploy logs` shows why.
+- **Your app did not answer**: the last lines it wrote are shown, often with what to add. `./start.sh deploy app help` lists every choice.

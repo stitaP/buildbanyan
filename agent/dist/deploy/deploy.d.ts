@@ -38,6 +38,8 @@ interface Go {
 }
 /** One command on the server. What is secret goes through `input`, never through the command. */
 export declare function remote(s: Server, command: string, o?: Go): Promise<string>;
+/** A script for the server's own shell. Values are quoted, and come before it. */
+export declare const script: (s: Server, body: string, vars?: Record<string, string | number>, o?: Go) => Promise<string>;
 export declare function look(s: Server): Promise<Facts>;
 /** What stops an installation, in words a person can act on. */
 export declare function problems(f: Facts, s: Server): string[];
@@ -70,7 +72,7 @@ export declare function setDomain(s: Server, domain: string): Promise<void>;
 export declare const caddyfile: (domain: string, port: number) => string;
 export declare function freePort(from: number): Promise<number>;
 /** The app of the server on a port of this computer, until it is closed. */
-export declare function connect(s: Server, from?: number): Promise<{
+export declare function connect(s: Server, from?: number, path?: string): Promise<{
     url: string;
     child: ChildProcess;
     ended: Promise<number | null>;
